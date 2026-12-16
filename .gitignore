@@ -1,0 +1,18 @@
+# 包管理器本地缓存（pnpm 因跨盘/用户目录权限回退到工作空间根）
+.pnpm-store/
+
+# 通用产物与敏感文件（各子工程另有自己的 .gitignore）
+node_modules/
+dist/
+build/
+bin/
+target/
+__pycache__/
+.venv/
+*.log
+.env*
+!.env.example
+
+# 系统杂项
+.DS_Store
+Thumbs.db
