@@ -1,6 +1,6 @@
 # 智能容量指挥官 需求 PRD
 
-> **文档状态**：v1.0（基于 `docs/demo` 前端原型梳理，待评审）
+> **文档状态**：v1.1（基于 `docs/demo` 前端原型梳理；补充文件存储、客户化路径、智能体分析与部署目录要求，待评审）
 > **适用范围**：`app-caption`（`web-caption-vue` + `java-caption-server`）与 `app-caption-client` 桌面客户端；智能体能力由 `app-agent-core` 提供。
 > **上级依据**：集合根 [AGENTS.md](../../AGENTS.md)、本工程 [AGENTS.md](../AGENTS.md)、[ARCHITECTURE.md](../ARCHITECTURE.md)。
 > **原型来源**：`docs/demo/智能容量指挥官-·-smart-capacity-commander`（React 19 + Express + Gemini，仅用于理解交互与业务语义，不作为技术栈约束）。
@@ -114,6 +114,10 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 | SY-13 | 文件正文可查看/编辑；删除文件需二次确认 | P1 |
 | SY-14 | 批次内归档进度展示（已归档 x/y） | P1 |
 | SY-15 | 支持向既有批次追加文件、编辑批次元数据 | P1 |
+| SY-16 | 用户上传文件必须落盘到后台文件主目录（默认 `D:\data\caption`），数据库仅存相对路径与元数据，不存文件正文大字段 | P0 |
+| SY-17 | 文件主目录支持客户化配置（`caption.file.root`），所有后台文件（上传原件、分析报告导出、切片中间产物、备份）均挂在该主目录之后 | P0 |
+| SY-18 | 文件按 `<root>/<tenant_id>/<system_code>/<batch_id>/<file_id>_<safe_name>` 分层存储；路径须防穿越，禁止越出主目录 | P0 |
+| SY-19 | 粘贴正文同样落盘为文件后再进入分析流程，保证“文件即证据”可追溯 | P1 |
 
 #### 3.2.3 智能分析
 
@@ -127,6 +131,9 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 | SY-25 | 报告归档列表支持按时期/类目筛选，支持导出 Markdown | P1 |
 | SY-26 | 分析过程展示加载态与错误提示；失败可重试，不产生残缺归档 | P0 |
 | SY-27 | 从系统页一键跳转“跨时期对比”与“容量推演”，携带系统上下文 | P1 |
+| SY-28 | 分析文件动作必须交给 `app-agent-core` 智能体执行：后台负责上传/落盘/鉴权/持久化/审计，通过 HTTP+SSE 调 core 完成切片、指标提取与报告生成，不在 Java 后台内直接调用大模型 | P0 |
+| SY-29 | 后台向 core 透传文件主目录内的受控路径与 `user_id/tenant_id/session_id`；core 仅能在授权工作区内读取该文件，写/删/执行需审批 | P0 |
+| SY-30 | 分析结果由后台接收 SSE 终态后归档到 `caption_db` 与报告导出目录；core 不持有业务报告主数据 | P0 |
 
 ### 3.3 智能预测与预案推演（Forecast）
 
@@ -224,6 +231,13 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 - 分析任务以 SSE 7 类事件（`thinking/tool_call/tool_result/approval/message/error/done`）流式呈现；长文本切片、指标提取、报告生成作为配置化业务工具/Skill 注入，不在 core 内硬编码业务词表。
 - 业务数据存 `caption_db`；智能体会话/运行/轨迹存 `agent_core_db`；跨库仅以 `session_id/run_id/user_id` 逻辑关联。
 
+### 4.5 文件分析职责划分
+
+- **后台（java-caption-server）**：接收上传、校验类型/大小、落盘到客户化文件主目录、写 `ops_file` 元数据、发起分析任务、透传 SSE、接收终态归档报告、审计。
+- **智能体（app-agent-core server 模式）**：在授权工作区内读取文件、执行语义切片、按 Skill/指标字典提取与推理、产出结构化报告事件流；不反向依赖业务工程。
+- **调用契约**：后台携内部 Token 与 `user_id/tenant_id` 调 `127.0.0.1` 的 core；文件路径以主目录内相对路径或受控绝对路径传入，core 侧 `WORKSPACE_ROOTS` 必须包含该文件主目录。
+- **失败边界**：core 分析失败/超时由后台标记 `ops_file.status=error` 并保留原件，不产生残缺归档；重试复用同一文件路径。
+
 ---
 
 ## 五、非功能需求
@@ -237,6 +251,8 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 | 可配置 | 指标/时期/类目/Skill/模型全部配置化；正式页面禁止静态假数据 |
 | 兼容 | Web 支持主流现代浏览器；桌面端 Windows 优先；深色指挥舱/浅色办公双主题 |
 | 数据生命周期 | 报告与离线文本制定保留与清理策略，防止库无限膨胀；时间字段统一 UTC 毫秒 |
+| 文件存储 | 上传文件与后台产物统一落盘客户化主目录（默认 `D:\data\caption`）；DB 存相对路径；主目录可配置且防路径穿越 |
+| 部署形态 | core 与后台同机部署于 `D:\app`，每应用一个子目录；core 仅监听 `127.0.0.1`，后台经回环调用 |
 
 ---
 
@@ -275,6 +291,40 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 - 所有转发层关闭响应缓冲与压缩，保障逐块实时渲染。
 - 客户端本地接口经 Electron IPC，渲染层不直接访问数据库文件。
 
+### 7.4 后台文件存储与客户化路径
+
+- **文件主目录**：默认 `D:\data\caption`，通过配置项 `caption.file.root`（环境变量 `CAPTION_FILE_ROOT`）客户化；所有后台文件相关产物必须挂在该主目录之后，禁止散落其它盘符/目录。
+- **目录分层建议**：
+
+~~~text
+<caption.file.root>/
+├── uploads/<tenant_id>/<system_code>/<batch_id>/<file_id>_<safe_name>   # 用户上传原件
+├── reports/<tenant_id>/<system_code>/<report_id>.md                    # 报告导出
+├── chunks/<run_id>/                                                    # 切片中间产物（可清理）
+└── backups/                                                            # 迁移/清理备份
+~~~
+
+- **元数据**：`ops_file` 增加/约定 `storage_path`（相对主目录）、`size_bytes`、`checksum_sha256`、`content_type`；正文不再以大字段的 `raw_content` 作为主存储（可保留摘要）。
+- **安全**：文件名清洗（去路径分隔符/控制字符）、`resolve` 后校验 `is_relative_to(root)`、拒绝 `..` 与符号链接逃逸；上传大小/类型白名单可配置。
+- **生命周期**：原件与报告按保留策略清理；`chunks/` 为临时产物，分析结束后可清理；清理前备份到 `backups/`。
+- **桌面端差异**：客户端本地文件仍放 `<userData>/db/` 与授权目录；远端模式下上传走后台主目录。
+
+### 7.5 部署目录与进程拓扑
+
+- **部署根**：`D:\app`，每个应用一个子目录：
+
+~~~text
+D:\app\
+├── app-agent-core\        # core server 模式（PyInstaller --onedir 或 uv 运行）
+├── java-caption-server\   # Spring Boot 后台
+└── web-caption-vue\       # 前端静态产物（可由 Nginx/后台托管）
+~~~
+
+- **数据根**：`D:\data\caption`（文件主目录，与程序目录 `D:\app` 分离，升级不覆盖数据）。
+- **网络**：core 仅监听 `127.0.0.1:<port>`；后台通过回环地址调用 core 并透传内部 Token；前端只访问后台，不直连 core。
+- **配置分离**：程序目录放可执行产物与迁移脚本；数据目录放文件与 SQLite/备份；密钥经环境变量/安全存储注入，不写入程序目录明文。
+- **脚本规范**：部署/构建脚本放各工程 `deploy/`，命名 `build-<对象>-<环境>` / `deploy-<对象>-<环境>`；产物输出 `bin/<对象>/<环境>/`，远程部署不污染本地 `bin/`。
+
 ---
 
 ## 八、里程碑建议
@@ -299,6 +349,9 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 - [ ] Skill 支持变量插值、版本发布与回滚、沙箱调试；模型支持 Ping 与主引擎路由。
 - [ ] 密钥不下发前端；关键操作审计留痕；分析失败不产生残缺归档。
 - [ ] 桌面端本地双库、审批闭环与远端切换可用；Web/客户端协议契约一致。
+- [ ] 用户上传文件落盘到客户化主目录（默认 `D:\data\caption`），DB 存相对路径，路径防穿越生效。
+- [ ] 分析动作经后台调 `app-agent-core` 完成，后台不直接调模型；core 仅读授权工作区文件。
+- [ ] core 与后台同机部署于 `D:\app` 各子目录，core 仅回环监听，数据目录与程序目录分离。
 
 ---
 
@@ -309,4 +362,6 @@ ModelRoutingConfig：主引擎唯一（isPrimary），其余为预筛/备用
 3. 特殊事项倒计时的“剩余天数/预测饱和度”来源：人工维护还是推演结果回写？建议推演成功后回写。
 4. 多租户/多法人场景下 `tenant_id` 隔离粒度与指标字典是否租户级可覆盖。
 5. 报告导出是否需要 PDF/Word 格式（当前原型仅 Markdown）。
+6. 文件主目录客户化后，多租户是否共用同一 `D:\data\caption` 根（按 `tenant_id` 子目录隔离）还是每租户独立根？当前建议共用根 + 租户子目录。
+7. `D:\app` 与 `D:\data\caption` 是否为 Windows 生产固定盘符？若 Linux 部署，需映射为可配置绝对路径（如 `/opt/app`、`/data/caption`）。
 
