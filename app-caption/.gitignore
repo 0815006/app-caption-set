@@ -1,0 +1,31 @@
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/*.jar
+
+# 前端
+node_modules/
+dist/
+*.local
+
+# 构建产物
+bin/
+build/
+
+# 敏感配置与日志
+.env*
+!.env.example
+application-dev.yml
+application-local.yml
+*.log
+
+# 脚手架执行台账
+.sdd/
+
+# IDE 与系统
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
