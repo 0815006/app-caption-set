@@ -1,0 +1,37 @@
+{
+  "name": "app-caption-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI 容量指挥官桌面客户端（Electron + 内嵌 app-agent-core client 模式）",
+  "main": "out/main/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck:renderer": "vue-tsc --noEmit -p tsconfig.json",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "npm run typecheck:node && npm run typecheck:renderer",
+    "test": "node scripts/run-vitest.mjs",
+    "rebuild": "electron-rebuild -f -w better-sqlite3",
+    "package": "electron-builder --win --dir"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.1",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^4.0.0",
+    "element-plus": "^2.9.0",
+    "pinia": "^2.3.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^3.0.0",
+    "vue": "^3.5.13",
+    "vue-tsc": "^2.2.0"
+  }
+}

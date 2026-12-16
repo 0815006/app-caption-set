@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+build/
+release/
+bin/
+*.sqlite*
+.env*
+!.env.example
+*.log
+
+# 同步的 app-agent-core 打包产物（不入库）
+resources/agent-core/
+
+.DS_Store
+Thumbs.db

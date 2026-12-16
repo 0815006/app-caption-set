@@ -1,0 +1,51 @@
+/* 设计令牌（ui-ux-pro-max：Minimalism & Swiss，AI 紫系，密集工作台） */
+:root {
+  --color-primary: #7c3aed;
+  --color-secondary: #6366f1;
+  --color-accent: #ec4899;
+  --color-background: #faf5ff;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-muted: #f7f3fd;
+  --color-muted-foreground: #475569;
+  --color-border: #efe7fc;
+  --color-destructive: #dc2626;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius: 8px;
+  --el-color-primary: #7c3aed;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-size: 14px;
+}
+
+button,
+.clickable {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,18 @@
+appId: com.caption.client
+productName: AI容量指挥官
+directories:
+  output: bin/client/win
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - node_modules/better-sqlite3/**
+extraResources:
+  - from: resources/migrations
+    to: migrations
+  - from: resources/agent-core
+    to: agent-core
+win:
+  target:
+    - dir
+npmRebuild: false
