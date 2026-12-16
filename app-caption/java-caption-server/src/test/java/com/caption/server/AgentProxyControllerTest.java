@@ -137,7 +137,7 @@ class AgentProxyControllerTest {
         coreServer.enqueue(new MockResponse()
                 .setHeader("Content-Type", "text/event-stream")
                 .setBody(body)
-                .throttleBody(chunk1.getBytes(StandardCharsets.UTF_8).length, 300,
+                .throttleBody(chunk1.getBytes(StandardCharsets.UTF_8).length, 500,
                         TimeUnit.MILLISECONDS));
 
         HttpClient client = HttpClient.newHttpClient();
@@ -171,8 +171,9 @@ class AgentProxyControllerTest {
             }
         }
         assertThat(eventLines).containsExactly("event: thinking", "event: message");
-        // 上游按 300ms 分块推送：若代理攒包，两条事件几乎同时到达；逐块转发则间隔明显
-        assertThat(arrivalMs.get(1) - arrivalMs.get(0)).isGreaterThanOrEqualTo(200L);
+        // 上游按 500ms 分块推送：若代理攒包，两条事件几乎同时到达（<50ms）；
+        // 逐块转发则间隔接近 500ms，留调度抖动余量断言 >=250ms
+        assertThat(arrivalMs.get(1) - arrivalMs.get(0)).isGreaterThanOrEqualTo(250L);
 
         RecordedRequest recorded = coreServer.takeRequest(5, TimeUnit.SECONDS);
         assertThat(recorded.getPath()).isEqualTo("/api/v1/runs/stream");

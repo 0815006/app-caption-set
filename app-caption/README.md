@@ -1,0 +1,35 @@
+# app-caption
+
+AI 容量指挥官 Web 应用：`web-caption-vue`（Vue 3 + TS + Vite + Element Plus）+ `java-caption-server`（Java 21 + Spring Boot + MyBatis Plus + Flyway）。
+
+## 链路
+
+浏览器 → java-caption-server（登录鉴权/业务持久化/审计，注入 X-Internal-Token 与 X-User-Id）→ 同机 127.0.0.1 的 app-agent-core（server 模式）→ 模型/工具。SSE 全链路零缓冲透传（7 类事件契约见根 AGENTS.md）。
+
+## 后端
+
+```powershell
+cd java-caption-server
+mvn test          # 单测（H2 MySQL 模式 + MockWebServer）
+mvn package       # 打包
+```
+
+数据库连接经环境变量注入（CAPTION_DB_URL / CAPTION_DB_USERNAME / CAPTION_DB_PASSWORD），本地示例见 `application-dev.yml.example`（严禁提交真实密钥）。Flyway V1 迁移位于 `src/main/resources/db/migration/mysql/`。
+
+## 前端
+
+```powershell
+cd web-caption-vue
+pnpm install
+pnpm dev          # 开发（/api 代理至 127.0.0.1:8080）
+pnpm typecheck    # vue-tsc 严格类型检查
+pnpm build        # 产物 dist/
+```
+
+## 构建脚本
+
+- 后端：`deploy/build-server-win.ps1` / `build-server-linux.sh` → `bin/server/{win|linux}/`
+- 前端：`deploy/build-web-win.ps1` / `build-web-linux.sh` → `bin/web/{win|linux}/`
+- 生产反代参考：`deploy/nginx-caption.conf.example`（proxy_buffering off / gzip off）
+
+架构见 [ARCHITECTURE.md](ARCHITECTURE.md)，规范见 [AGENTS.md](AGENTS.md)。

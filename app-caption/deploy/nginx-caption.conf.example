@@ -1,0 +1,30 @@
+# 生产反代参考：SSE 红线——关闭代理缓冲与压缩，保障逐块实时渲染
+server {
+    listen 443 ssl;
+    server_name caption.example.com;
+
+    # ssl_certificate / ssl_certificate_key 由运维配置（严禁入库真实证书）
+
+    root /srv/caption/web;   # bin/web/linux 产物部署目录
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Connection "";
+
+        # SSE 关键配置：关闭缓冲/缓存/压缩
+        proxy_buffering off;
+        proxy_cache off;
+        gzip off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+        chunked_transfer_encoding on;
+    }
+}
