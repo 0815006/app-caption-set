@@ -1,0 +1,3 @@
+[submodule "app-agent-core"]
+	path = app-agent-core
+	url = https://github.com/0815006/app-agent-core.git
