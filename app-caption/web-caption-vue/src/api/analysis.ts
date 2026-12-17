@@ -1,5 +1,6 @@
 import { apiUrl, authHeaders, httpGet, httpPost, httpText } from '@/api/http'
 import { httpDelete } from '@/api/http'
+import { resumeRun } from '@/api/agent'
 import type { AgentEvent } from '@/types/agent'
 import type { AnalysisReport, PeriodBaseline, ReportDetail } from '@/types/capacity'
 
@@ -54,6 +55,54 @@ export async function getAnalysisStatus(fileId: number): Promise<AnalysisStatus>
 
 export async function cancelAnalysis(runId: string): Promise<void> {
   await httpPost<void>(`/analysis/runs/${runId}/cancel`, {})
+}
+
+export interface ResumeOutcome {
+  archived: boolean
+  reportId: number | null
+  status: string
+  runId: string
+  sessionId: string
+  seqNo: number
+}
+
+/** 断线恢复：先取文件状态得 runId，再向后端补发 afterSeqNo 之后的事件快照。 */
+export async function resumeAnalysis(
+  fileId: number,
+  afterSeqNo: number,
+  onEvent: (event: AgentEvent) => void,
+): Promise<ResumeOutcome> {
+  const status = await getAnalysisStatus(fileId)
+  if (status.status === 'archived' && status.analysisId) {
+    return {
+      archived: true,
+      reportId: status.analysisId,
+      status: status.status,
+      runId: status.runId,
+      sessionId: status.sessionId,
+      seqNo: afterSeqNo,
+    }
+  }
+  if (!status.runId) {
+    return {
+      archived: false,
+      reportId: status.analysisId ?? null,
+      status: status.status,
+      runId: status.runId,
+      sessionId: status.sessionId,
+      seqNo: afterSeqNo,
+    }
+  }
+  const res = await resumeRun(status.runId, afterSeqNo)
+  for (const event of res.events) onEvent(event)
+  return {
+    archived: false,
+    reportId: null,
+    status: res.status,
+    runId: res.run_id,
+    sessionId: res.session_id,
+    seqNo: res.seq_no,
+  }
 }
 
 export async function setBaseline(reportId: number): Promise<PeriodBaseline> {

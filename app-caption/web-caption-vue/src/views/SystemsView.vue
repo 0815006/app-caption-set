@@ -12,7 +12,7 @@ import FileUploadDialog from '@/components/system/FileUploadDialog.vue'
 import FileEditorDrawer from '@/components/system/FileEditorDrawer.vue'
 import ReportDrawer from '@/components/system/ReportDrawer.vue'
 import ReportDiffDrawer from '@/components/system/ReportDiffDrawer.vue'
-import { analyzeFile, cancelAnalysis, getAnalysisStatus } from '@/api/analysis'
+import { analyzeFile, cancelAnalysis, getAnalysisStatus, resumeAnalysis } from '@/api/analysis'
 import { listReports } from '@/api/analysis'
 import type { AnalysisReport, AgentEvent } from '@/types/capacity'
 import { useSystemStore } from '@/stores/system'
@@ -129,6 +129,22 @@ async function retry(item: OpsFileView) {
   await analyze(item)
 }
 
+async function resume(item: OpsFileView) {
+  try {
+    const outcome = await resumeAnalysis(item.id, 0, (event: AgentEvent) => {
+      stage.value = stageLabel(event.event_type)
+    })
+    if (outcome.archived && outcome.reportId) {
+      openReport({ id: outcome.reportId } as AnalysisReport)
+    } else {
+      ElMessage.info('已恢复事件，等待分析完成')
+    }
+  } catch (ex) {
+    ElMessage.error(ex instanceof Error ? ex.message : '恢复失败')
+  } finally {
+    await Promise.all([store.loadFiles(store.selectedBatchId ?? item.id), loadReports()])
+  }
+}
 function stageLabel(type: string): string {
   if (type === 'thinking') return '智能体思考中…'
   if (type === 'tool_call') return '正在读取文件…'
@@ -196,6 +212,7 @@ function stageLabel(type: string): string {
                 <template #default="scope">
                   <el-button link size="small" @click="editFile(scope.row)">编辑</el-button>
                   <el-button v-if="analyzing === scope.row.id" link size="small" type="warning" @click="cancelAnalyze(scope.row)">取消</el-button>
+                  <el-button v-else-if="scope.row.status === 'analyzing'" link size="small" type="primary" @click="resume(scope.row)">恢复</el-button>
                   <el-button v-else-if="scope.row.status === 'archived'" link size="small" type="primary" @click="openReport(reports.find((r) => r.fileId === scope.row.id) ?? { id: scope.row.id } as AnalysisReport)">查看报告</el-button>
                   <el-button v-else-if="scope.row.status === 'error'" link size="small" type="primary" @click="retry(scope.row)">重试</el-button>
                   <el-button v-else link size="small" type="primary" @click="analyze(scope.row)">分析</el-button>

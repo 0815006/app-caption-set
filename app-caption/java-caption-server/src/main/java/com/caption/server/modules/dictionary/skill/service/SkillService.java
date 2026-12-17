@@ -63,16 +63,22 @@ public class SkillService {
         SkillDefinition skill = requireVisibleSkill(user, skillId);
         String nextVersion = nextVersion(skill.getCurrentVersion());
         String role = req.role() == null || req.role().isBlank() ? skill.getRole() : req.role();
-        skill.setRole(role);
-        skill.setTemplate(req.template());
-        skill.setCurrentVersion(nextVersion);
-        skillMapper.updateById(skill);
-        insertRevision(skill.getId(), nextVersion, role, req.template(),
+        SkillDefinition target = skill;
+        if (skill.getTenantId().isEmpty()) {
+            target = copyAsTenantOverride(skill, user.tenantId(), role, req.template(), nextVersion);
+            skillMapper.insert(target);
+        } else {
+            skill.setRole(role);
+            skill.setTemplate(req.template());
+            skill.setCurrentVersion(nextVersion);
+            skillMapper.updateById(skill);
+        }
+        insertRevision(target.getId(), nextVersion, role, req.template(),
                 req.note() == null ? "" : req.note(), user.userId());
         auditService.record(user.userId(), "skill_publish", "skill",
-                String.valueOf(skill.getId()), "", "", "ok",
-                skill.getCode() + " -> " + nextVersion);
-        return skill;
+                String.valueOf(target.getId()), "", "", "ok",
+                target.getCode() + " -> " + nextVersion);
+        return target;
     }
 
     @Transactional
@@ -82,27 +88,47 @@ public class SkillService {
             throw BizException.badRequest("回滚版本不能为空");
         }
         SkillDefinition skill = requireVisibleSkill(user, skillId);
-        SkillRevision target = revisionMapper.selectOne(new LambdaQueryWrapper<SkillRevision>()
+        SkillRevision rev = revisionMapper.selectOne(new LambdaQueryWrapper<SkillRevision>()
                 .eq(SkillRevision::getSkillId, skillId)
                 .eq(SkillRevision::getVersion, req.version()));
-        if (target == null) {
+        if (rev == null) {
             throw BizException.notFound("版本不存在: " + req.version());
         }
         String nextVersion = nextVersion(skill.getCurrentVersion());
-        String role = target.getRole() == null || target.getRole().isBlank()
-                ? skill.getRole() : target.getRole();
-        skill.setRole(role);
-        skill.setTemplate(target.getTemplate());
-        skill.setCurrentVersion(nextVersion);
-        skillMapper.updateById(skill);
+        String role = rev.getRole() == null || rev.getRole().isBlank()
+                ? skill.getRole() : rev.getRole();
+        SkillDefinition target = skill;
+        if (skill.getTenantId().isEmpty()) {
+            target = copyAsTenantOverride(skill, user.tenantId(), role, rev.getTemplate(), nextVersion);
+            skillMapper.insert(target);
+        } else {
+            skill.setRole(role);
+            skill.setTemplate(rev.getTemplate());
+            skill.setCurrentVersion(nextVersion);
+            skillMapper.updateById(skill);
+        }
         String note = req.note() == null || req.note().isBlank()
                 ? "回滚至 " + req.version() : req.note();
-        insertRevision(skill.getId(), nextVersion, role, target.getTemplate(), note,
+        insertRevision(target.getId(), nextVersion, role, rev.getTemplate(), note,
                 user.userId());
         auditService.record(user.userId(), "skill_rollback", "skill",
-                String.valueOf(skill.getId()), "", "", "ok",
-                skill.getCode() + " rollback " + req.version() + " -> " + nextVersion);
-        return skill;
+                String.valueOf(target.getId()), "", "", "ok",
+                target.getCode() + " rollback " + req.version() + " -> " + nextVersion);
+        return target;
+    }
+
+    private SkillDefinition copyAsTenantOverride(SkillDefinition src, String tenantId, String role, String template, String version) {
+        SkillDefinition target = new SkillDefinition();
+        target.setTenantId(tenantId);
+        target.setCode(src.getCode());
+        target.setName(src.getName());
+        target.setDescription(src.getDescription());
+        target.setRole(role);
+        target.setTemplate(template);
+        target.setCurrentVersion(version);
+        target.setIsBuiltin(false);
+        target.setEnabled(src.getEnabled());
+        return target;
     }
 
     private void insertRevision(Long skillId, String version, String role, String template,

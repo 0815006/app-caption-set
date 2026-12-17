@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** 全局异常处理：统一 Result 包装，不泄漏内部堆栈与敏感配置。 */
 @Slf4j
@@ -33,6 +34,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleRateLimit(RateLimitExceededException ex) {
         return ResponseEntity.status(429).header("Retry-After", String.valueOf(ex.getRetryAfter()))
                 .body(Result.fail(ErrorCode.TOO_MANY_REQUESTS, ex.getMessage()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result<Void>> handleMaxUpload(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(413)
+                .body(Result.fail(ErrorCode.PAYLOAD_TOO_LARGE, "上传文件超过大小限制"));
     }
 
     @ExceptionHandler(Exception.class)
