@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 import EvidenceDrawer from '@/components/common/EvidenceDrawer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import MetricTrendPanel from './MetricTrendPanel.vue'
-import { exportReport, getReport } from '@/api/analysis'
+import { cancelBaseline, exportReport, getReport, setBaseline } from '@/api/analysis'
 import { formatTime } from '@/utils/format'
 import type { HealthStatus, ReportDetail } from '@/types/capacity'
 
@@ -60,6 +60,28 @@ async function download() {
     ElMessage.error(ex instanceof Error ? ex.message : '导出失败')
   }
 }
+
+async function markBaseline() {
+  if (!props.reportId) return
+  try {
+    await setBaseline(props.reportId)
+    ElMessage.success('已设为基线')
+    await load()
+  } catch (ex) {
+    ElMessage.error(ex instanceof Error ? ex.message : '设置基线失败')
+  }
+}
+
+async function unmarkBaseline() {
+  if (!props.reportId) return
+  try {
+    await cancelBaseline(props.reportId)
+    ElMessage.success('已取消基线')
+    await load()
+  } catch (ex) {
+    ElMessage.error(ex instanceof Error ? ex.message : '取消基线失败')
+  }
+}
 </script>
 
 <template>
@@ -103,6 +125,8 @@ async function download() {
       <MetricTrendPanel :system-id="report.systemId" :metric-code="report.metricRows[0]?.code" />
     </template>
     <template #footer>
+      <el-button v-if="report && !report.isBaseline" type="primary" @click="markBaseline">设为基线</el-button>
+      <el-button v-else-if="report?.isBaseline" @click="unmarkBaseline">取消基线</el-button>
       <el-button @click="download">导出 Markdown</el-button>
     </template>
   </el-drawer>
