@@ -70,13 +70,20 @@ async function doSearch() {
       <header>
         <span>{{ route.meta.title ?? '智能容量指挥官' }}</span>
         <div class="actions">
-          <el-input
-            v-model="keyword"
-            clearable
-            placeholder="全局检索"
-            :loading="searching"
-            @change="doSearch"
-          />
+          <div class="search">
+            <el-input
+              v-model="keyword"
+              clearable
+              placeholder="全局检索"
+              :loading="searching"
+              @change="doSearch"
+            />
+            <div v-if="result" class="search-result">
+              <button v-for="item in result.systems" :key="`s-${item.id}`" type="button" @click="router.push(`/systems/${item.id}`)">{{ item.name }}</button>
+              <button v-for="item in result.reports" :key="`r-${item.id}`" type="button" @click="router.push(`/systems/${item.systemId}`)">{{ item.title }}</button>
+              <span v-if="!result.systems.length && !result.reports.length">未找到匹配内容</span>
+            </div>
+          </div>
           <el-button size="small" @click="toggleTheme">主题</el-button>
           <el-button size="small" @click="auth.logout(); router.push('/login')">退出</el-button>
         </div>
@@ -97,7 +104,12 @@ main { display: flex; flex-direction: column; }
 header { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--app-border); background: var(--app-surface); }
 header > span { font-size: 14px; font-weight: 700; }
 .actions { display: flex; align-items: center; gap: 8px; }
-.actions :deep(.el-input) { width: 240px; }
+.search { position: relative; }
+.search :deep(.el-input) { width: 240px; }
+.search-result { position: absolute; top: 40px; right: 0; width: 320px; z-index: 10; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 10px; box-shadow: var(--app-shadow); padding: 6px; display: grid; }
+.search-result button { text-align: left; padding: 8px; background: none; border: 0; color: var(--app-text); cursor: pointer; }
+.search-result button:hover { background: var(--app-surface-muted); }
+.search-result span { padding: 8px; color: var(--app-text-muted); font-size: 12px; }
 router-view { flex: 1; }
 @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } aside { display: none; } }
 </style>
