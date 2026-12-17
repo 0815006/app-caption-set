@@ -1,0 +1,1 @@
+package com.caption.server.modules.ops.mapper; import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.ops.entity.OpsBatch; public interface OpsBatchMapper extends BaseMapper<OpsBatch>{}

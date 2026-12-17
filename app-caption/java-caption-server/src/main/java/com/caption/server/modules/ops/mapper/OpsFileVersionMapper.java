@@ -1,0 +1,1 @@
+package com.caption.server.modules.ops.mapper; import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.ops.entity.OpsFileVersion; public interface OpsFileVersionMapper extends BaseMapper<OpsFileVersion>{}

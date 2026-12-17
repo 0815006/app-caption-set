@@ -27,11 +27,16 @@ public class FileStorageService {
 
     public StoredFile store(long tenantId,String systemCode,long batchId,long fileId,int version,
             String originalName,byte[] content,String sourceType) {
+        return store(String.valueOf(tenantId),systemCode,batchId,fileId,version,originalName,content,sourceType);
+    }
+
+    public StoredFile store(String tenantId,String systemCode,long batchId,long fileId,int version,
+            String originalName,byte[] content,String sourceType) {
         if(content==null) throw new FileValidationException("文件内容为空");
         if(content.length>props.getMaxSizeBytes()) throw new FileValidationException("文件超过大小上限");
         String safe=safeName(originalName);
         validateExtension(safe);
-        String rel="uploads/"+safeSegment(String.valueOf(tenantId))+"/"+safeSegment(systemCode)+"/"+batchId
+        String rel="uploads/"+safeSegment(tenantId)+"/"+safeSegment(systemCode)+"/"+batchId
                 +(("DERIVED".equalsIgnoreCase(sourceType))?"/derived/":"/")+fileId+"_v"+version+"_"+safe;
         Path target=resolveSafe(rel);
         try {
