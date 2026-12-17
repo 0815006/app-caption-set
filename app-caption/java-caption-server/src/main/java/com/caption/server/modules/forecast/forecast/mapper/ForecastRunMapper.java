@@ -1,0 +1,1 @@
+package com.caption.server.modules.forecast.forecast.mapper;import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.forecast.forecast.entity.ForecastRun;public interface ForecastRunMapper extends BaseMapper<ForecastRun>{}

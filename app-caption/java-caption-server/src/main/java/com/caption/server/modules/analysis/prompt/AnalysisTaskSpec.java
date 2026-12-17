@@ -10,5 +10,6 @@ import lombok.*;
  private AnalysisMode mode;private UserContext.CurrentUser user;private ManagedSystem system;private OpsFile file;
  private String categoryName;private String periodName;private SkillDefinition skill;private List<MetricDefinition> metrics;
  private String extraContext;private String testText;
+ private Long periodId;
  public String workspaceKey(){return "tenant-"+user.tenantId()+"/system-"+system.getCode();}
 }

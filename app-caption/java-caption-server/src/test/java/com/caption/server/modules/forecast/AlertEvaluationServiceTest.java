@@ -1,0 +1,7 @@
+package com.caption.server.modules.forecast;
+import static org.assertj.core.api.Assertions.*;import com.caption.server.modules.forecast.alert.entity.*;import com.caption.server.modules.forecast.alert.mapper.*;import com.caption.server.modules.forecast.alert.service.AlertEvaluationService;import java.math.BigDecimal;import org.junit.jupiter.api.*;import org.springframework.beans.factory.annotation.Autowired;import org.springframework.boot.test.context.SpringBootTest;import org.springframework.test.context.ActiveProfiles;
+@SpringBootTest @ActiveProfiles("test") class AlertEvaluationServiceTest{
+ @Autowired AlertEvaluationService service;@Autowired AlertRuleMapper rules;@Autowired SpecialEventCountdownMapper countdowns;@Autowired AlertTodoMapper todos;
+ @BeforeEach void s(){todos.delete(null);countdowns.delete(null);rules.delete(null);}
+ @Test void triggersIdempotentlyAndHonorsPlaybook(){var r=new AlertRule();r.setTenantId("t");r.setName("r");r.setDayThreshold(7);r.setSaturationThreshold(new BigDecimal("85"));r.setRequireMissingPlaybook(true);r.setEnabled(true);r.setSortOrder(1);rules.insert(r);var c=new SpecialEventCountdown();c.setTenantId("t");c.setSystemId(1L);c.setEventName("大促");c.setTargetDate(1000L+5*86400000L);c.setTargetMultiplier(BigDecimal.ONE);c.setPredictedSaturationPct(new BigDecimal("92"));c.setHasPlaybook(false);countdowns.insert(c);assertThat(service.evaluateAll(1000L)).isEqualTo(1);assertThat(service.evaluateAll(1000L)).isZero();c.setHasPlaybook(true);countdowns.updateById(c);assertThat(service.evaluateAll(1000L)).isZero();}
+}

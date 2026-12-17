@@ -175,6 +175,43 @@ CREATE TABLE token_usage_record (
     usage_available   TINYINT NOT NULL DEFAULT 1,
     create_time       BIGINT NOT NULL DEFAULT 0
 );
+DROP TABLE IF EXISTS alert_todo;
+CREATE TABLE alert_todo (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', rule_id BIGINT NOT NULL, countdown_id BIGINT NOT NULL, system_id BIGINT NOT NULL,
+ lead_day_bucket INT NOT NULL DEFAULT 0, saturation_pct DECIMAL(8,2) NOT NULL DEFAULT 0, message VARCHAR(512) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'open',
+ triggered_at BIGINT NOT NULL, closed_by BIGINT NULL, closed_at BIGINT NULL, create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0,
+ CONSTRAINT uk_alert_todo_countdown_rule UNIQUE (countdown_id, rule_id)
+);
+DROP TABLE IF EXISTS alert_rule;
+CREATE TABLE alert_rule (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', name VARCHAR(128) NOT NULL, day_threshold INT NOT NULL,
+ saturation_threshold DECIMAL(8,2) NOT NULL, require_missing_playbook TINYINT NOT NULL DEFAULT 1, enabled TINYINT NOT NULL DEFAULT 1,
+ sort_order INT NOT NULL DEFAULT 0, create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS special_event_countdown;
+CREATE TABLE special_event_countdown (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, event_name VARCHAR(255) NOT NULL,
+ target_date BIGINT NOT NULL, target_multiplier DECIMAL(6,2) NOT NULL DEFAULT 1, predicted_saturation_pct DECIMAL(8,2) NULL, status VARCHAR(16) NULL,
+ has_playbook TINYINT NOT NULL DEFAULT 0, last_evaluated_at BIGINT NULL, created_by BIGINT NOT NULL DEFAULT 0,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS forecast_run;
+CREATE TABLE forecast_run (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, report_id BIGINT NOT NULL,
+ baseline_period_id BIGINT NOT NULL, countdown_id BIGINT NULL, event_name VARCHAR(255) NOT NULL DEFAULT '', growth_mode VARCHAR(32) NOT NULL,
+ growth_value DECIMAL(12,4) NOT NULL DEFAULT 0, target_tps DECIMAL(18,2) NULL, target_concurrency INT NULL, architecture_change VARCHAR(1024) NOT NULL DEFAULT '',
+ scenario_float_pct DECIMAL(6,2) NOT NULL DEFAULT 20, result_json CLOB NOT NULL, confidence VARCHAR(8) NOT NULL DEFAULT 'medium',
+ confidence_reason VARCHAR(512) NOT NULL DEFAULT '', assumptions CLOB NULL, status VARCHAR(16) NOT NULL DEFAULT 'success',
+ session_id VARCHAR(64) NOT NULL DEFAULT '', run_id VARCHAR(64) NOT NULL DEFAULT '', created_by BIGINT NOT NULL DEFAULT 0,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS compare_run;
+CREATE TABLE compare_run (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, report_id BIGINT NOT NULL,
+ period_ids CLOB NOT NULL, result_json CLOB NOT NULL, markdown_report CLOB NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'success',
+ session_id VARCHAR(64) NOT NULL DEFAULT '', run_id VARCHAR(64) NOT NULL DEFAULT '', created_by BIGINT NOT NULL DEFAULT 0,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
 DROP TABLE IF EXISTS period_baseline;
 CREATE TABLE period_baseline (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, period_id BIGINT NOT NULL,

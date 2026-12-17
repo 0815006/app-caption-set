@@ -1,0 +1,1 @@
+package com.caption.server.modules.forecast.forecast.dto;import java.math.BigDecimal;public record ForecastRequest(Long systemId,Long baselinePeriodId,Long countdownId,String eventName,String growthMode,BigDecimal growthValue,BigDecimal targetTps,Integer targetConcurrency,String architectureChange,BigDecimal scenarioFloatPct){}

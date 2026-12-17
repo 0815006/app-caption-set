@@ -1,0 +1,1 @@
+package com.caption.server.modules.baseline.mapper;import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.baseline.entity.PeriodBaseline;public interface PeriodBaselineMapper extends BaseMapper<PeriodBaseline>{}

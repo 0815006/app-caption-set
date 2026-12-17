@@ -1,0 +1,2 @@
+package com.caption.server.modules.forecast.alert.entity;import com.baomidou.mybatisplus.annotation.*;import java.math.BigDecimal;import lombok.Data;
+@Data @TableName("alert_rule") public class AlertRule{@TableId(type=IdType.AUTO)private Long id;private String tenantId;private String name;private Integer dayThreshold;private BigDecimal saturationThreshold;private Boolean requireMissingPlaybook;private Boolean enabled;private Integer sortOrder;@TableField(fill=FieldFill.INSERT)private Long createTime;@TableField(fill=FieldFill.INSERT_UPDATE)private Long updateTime;}

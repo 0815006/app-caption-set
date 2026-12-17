@@ -1,0 +1,1 @@
+package com.caption.server.modules.forecast.alert.mapper;import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.forecast.alert.entity.AlertRule;public interface AlertRuleMapper extends BaseMapper<AlertRule>{}

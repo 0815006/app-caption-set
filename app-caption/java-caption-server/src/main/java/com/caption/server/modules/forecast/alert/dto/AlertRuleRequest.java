@@ -1,0 +1,1 @@
+package com.caption.server.modules.forecast.alert.dto;import java.math.BigDecimal;public record AlertRuleRequest(String name,Integer dayThreshold,BigDecimal saturationThreshold,Boolean requireMissingPlaybook,Boolean enabled,Integer sortOrder){}

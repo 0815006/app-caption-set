@@ -32,6 +32,14 @@ import org.springframework.transaction.annotation.Transactional;
   ManagedSystem s=systems.selectById(spec.getSystem().getId());if(s!=null){s.setHealthScore(r.getHealthScore());s.setStatus(r.getStatus());s.setBottleneckSummary(r.getHeadlineSummary());s.setLastAnalyzedAt(now);systems.updateById(s);}
   audit.record(spec.getUser().userId(),"analysis_archive","report",String.valueOf(r.getId()),r.getSessionId(),r.getRunId(),"ok",r.getTitle());return r.getId();
  }
+ @Transactional public long archiveSummary(AnalysisTaskSpec spec,JsonNode result,RunOutcome out,String categoryId){
+  long now=System.currentTimeMillis();AnalysisReport r=new AnalysisReport();r.setTenantId(spec.getUser().tenantId());r.setSystemId(spec.getSystem().getId());r.setPeriodId(spec.getPeriodId());
+  r.setCategoryId(categoryId);r.setAnalysisMode(spec.getMode().name());r.setTitle(spec.getSystem().getName()+" - "+categoryId);r.setIsBaseline(false);
+  r.setHealthScore(result.has("healthScore")?result.path("healthScore").asInt():result.path("predictedOverallScore").asInt());r.setStatus(result.has("status")?result.path("status").asText():result.path("predictedStatus").asText());
+  r.setHeadlineSummary(result.path("headlineSummary").asText(result.path("scalingEfficiencyNote").asText(result.path("predictedStatus").asText())));r.setTopBottlenecks(result.path("topBottlenecks").toString());r.setMarkdownReport(result.path("markdownReport").asText(""));
+  r.setResultJson(result.toString());r.setConfidence(result.path("confidence").asText(""));r.setAssumptions(result.path("assumptions").toString());r.setSessionId(nvl(out.sessionId()));r.setRunId(nvl(out.runId()));r.setCreatedBy(spec.getUser().userId());reports.insert(r);
+  audit.record(spec.getUser().userId(),"analysis_archive","report",String.valueOf(r.getId()),r.getSessionId(),r.getRunId(),"ok",r.getTitle());return r.getId();
+ }
  private BigDecimal extractNumber(String value){if(value==null)return null;Matcher m=Pattern.compile("-?\\d+(?:[.,]\\d+)?").matcher(value.replace(",",""));if(!m.find())return null;try{return new BigDecimal(m.group());}catch(Exception e){return null;}}
  private String nvl(String s){return s==null?"":s;}
 }
