@@ -10,6 +10,11 @@ import SystemEditorDrawer from '@/components/system/SystemEditorDrawer.vue'
 import BatchPanel from '@/components/system/BatchPanel.vue'
 import FileUploadDialog from '@/components/system/FileUploadDialog.vue'
 import FileEditorDrawer from '@/components/system/FileEditorDrawer.vue'
+import ReportDrawer from '@/components/system/ReportDrawer.vue'
+import ReportDiffDrawer from '@/components/system/ReportDiffDrawer.vue'
+import { analyzeFile, cancelAnalysis, getAnalysisStatus } from '@/api/analysis'
+import { listReports } from '@/api/analysis'
+import type { AnalysisReport, AgentEvent } from '@/types/capacity'
 import { useSystemStore } from '@/stores/system'
 import type { ManagedSystem, OpsFileView } from '@/types/capacity'
 
@@ -21,6 +26,14 @@ const editing = ref<ManagedSystem | null>(null)
 const uploadVisible = ref(false)
 const fileEditorVisible = ref(false)
 const activeFile = ref<OpsFileView | null>(null)
+const activeReport = ref<AnalysisReport | null>(null)
+const reportVisible = ref(false)
+const diffVisible = ref(false)
+const analyzing = ref<number | null>(null)
+const stage = ref('')
+const reports = ref<AnalysisReport[]>([])
+const runIds = new Map<number, string>()
+const aborters = new Map<number, AbortController>()
 
 const keyword = ref('')
 
@@ -35,6 +48,13 @@ const routeId = computed(() => Number(route.params.systemId) || null)
 async function selectSystem(id: number) {
   await store.selectSystem(id)
   void router.replace(`/systems/${id}`)
+  await loadReports(id)
+}
+
+async function loadReports(systemId?: number) {
+  const id = systemId ?? store.current?.system.id
+  if (!id) return
+  try { reports.value = await listReports({ systemId: id }) } catch { reports.value = [] }
 }
 
 function openCreate() {
@@ -62,6 +82,59 @@ async function removeFile(item: OpsFileView) {
 function editFile(item: OpsFileView) {
   activeFile.value = item
   fileEditorVisible.value = true
+}
+
+function openReport(item: AnalysisReport) {
+  activeReport.value = item
+  reportVisible.value = true
+}
+
+async function analyze(item: OpsFileView) {
+  analyzing.value = item.id
+  stage.value = '连接智能体…'
+  const controller = new AbortController()
+  aborters.set(item.id, controller)
+  try {
+    await analyzeFile(item.id, (event: AgentEvent) => {
+      stage.value = stageLabel(event.event_type)
+      const runId = String(event.run_id ?? '')
+      if (runId) runIds.set(item.id, runId)
+    }, controller.signal)
+    ElMessage.success('分析完成')
+    await Promise.all([store.loadFiles(store.selectedBatchId ?? item.id), loadReports()])
+  } catch (ex) {
+    if (!(ex instanceof DOMException && ex.name === 'AbortError')) ElMessage.error(ex instanceof Error ? ex.message : '分析失败')
+  } finally {
+    analyzing.value = null
+    aborters.delete(item.id)
+  }
+}
+
+async function cancelAnalyze(item: OpsFileView) {
+  aborters.get(item.id)?.abort()
+  const runId = runIds.get(item.id)
+  if (runId) {
+    try { await cancelAnalysis(runId) } catch { /* 流已终止时后端可能已结束 */ }
+  }
+  await store.loadFiles(item.id)
+  analyzing.value = null
+}
+
+async function retry(item: OpsFileView) {
+  const status = await getAnalysisStatus(item.id)
+  if (status.analysisId) {
+    openReport({ id: status.analysisId } as AnalysisReport)
+    return
+  }
+  await analyze(item)
+}
+
+function stageLabel(type: string): string {
+  if (type === 'thinking') return '智能体思考中…'
+  if (type === 'tool_call') return '正在读取文件…'
+  if (type === 'tool_result') return '整理证据…'
+  if (type === 'message') return '生成结论…'
+  return stage.value
 }
 </script>
 
@@ -112,15 +185,32 @@ function editFile(item: OpsFileView) {
             <el-table v-else :data="store.files" size="small">
               <el-table-column prop="fileName" label="文件名" />
               <el-table-column prop="version" label="版本" width="70" />
-              <el-table-column prop="status" label="状态" width="90" />
+              <el-table-column label="状态" width="120">
+                <template #default="scope">
+                  <span v-if="analyzing === scope.row.id">{{ stage }}</span>
+                  <span v-else>{{ scope.row.status }}</span>
+                </template>
+              </el-table-column>
               <el-table-column prop="remark" label="备注" />
-              <el-table-column label="操作" width="110">
+              <el-table-column label="操作" width="240">
                 <template #default="scope">
                   <el-button link size="small" @click="editFile(scope.row)">编辑</el-button>
+                  <el-button v-if="analyzing === scope.row.id" link size="small" type="warning" @click="cancelAnalyze(scope.row)">取消</el-button>
+                  <el-button v-else-if="scope.row.status === 'archived'" link size="small" type="primary" @click="openReport(reports.find((r) => r.fileId === scope.row.id) ?? { id: scope.row.id } as AnalysisReport)">查看报告</el-button>
+                  <el-button v-else-if="scope.row.status === 'error'" link size="small" type="primary" @click="retry(scope.row)">重试</el-button>
+                  <el-button v-else link size="small" type="primary" @click="analyze(scope.row)">分析</el-button>
                   <el-button link size="small" type="danger" @click="removeFile(scope.row)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
+
+            <div v-if="reports.length" class="reports">
+              <h3>历史报告</h3>
+              <button v-for="item in reports" :key="item.id" type="button" class="report-row" @click="openReport(item)">
+                <span>{{ item.title }}</span>
+                <span>{{ item.healthScore }} 分</span>
+              </button>
+            </div>
           </div>
         </template>
       </div>
@@ -129,6 +219,8 @@ function editFile(item: OpsFileView) {
     <SystemEditorDrawer v-model:visible="editorVisible" :editing="editing" @saved="store.loadSystems(keyword)" />
     <FileUploadDialog v-model:visible="uploadVisible" :batch-id="store.selectedBatchId" />
     <FileEditorDrawer v-model:visible="fileEditorVisible" :file-id="activeFile?.id ?? null" @saved="store.loadSystems(keyword)" />
+    <ReportDrawer :report-id="activeReport?.id ?? null" />
+    <ReportDiffDrawer v-model:visible="diffVisible" :report="activeReport" />
   </section>
 </template>
 
@@ -148,5 +240,8 @@ aside { padding: 14px; }
 .files { padding: 16px; }
 .file-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .file-head h3 { margin: 0; font-size: 14px; }
+.reports { margin-top: 16px; }
+.reports h3 { margin: 0 0 8px; font-size: 14px; }
+.report-row { width: 100%; display: flex; justify-content: space-between; padding: 8px; background: none; border: 0; border-bottom: 1px solid var(--app-border); color: inherit; cursor: pointer; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 </style>
