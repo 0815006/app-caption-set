@@ -24,3 +24,8 @@ auth:
 logging:
   level:
     root: warn
+
+caption:
+  secret-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  file:
+    root: target/test-caption-files
