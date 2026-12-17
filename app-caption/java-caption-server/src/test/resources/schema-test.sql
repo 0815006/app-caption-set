@@ -6,6 +6,7 @@ CREATE TABLE sys_user (
     password_hash VARCHAR(100) NOT NULL,
     display_name  VARCHAR(128) NOT NULL DEFAULT '',
     tenant_id     VARCHAR(64)  NOT NULL DEFAULT '',
+    role          VARCHAR(32)  NOT NULL DEFAULT 'OPS_ENGINEER',
     enabled       TINYINT      NOT NULL DEFAULT 1,
     create_time   BIGINT       NOT NULL,
     update_time   BIGINT       NOT NULL

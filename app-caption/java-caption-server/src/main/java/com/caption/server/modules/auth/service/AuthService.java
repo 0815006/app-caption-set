@@ -2,6 +2,7 @@ package com.caption.server.modules.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.caption.server.common.exception.BizException;
+import com.caption.server.common.security.Role;
 import com.caption.server.modules.auth.entity.SysUser;
 import com.caption.server.modules.auth.mapper.SysUserMapper;
 import java.util.Map;
@@ -30,13 +31,15 @@ public class AuthService {
         if (!Boolean.TRUE.equals(user.getEnabled())) {
             throw BizException.forbidden("账号已禁用");
         }
-        String token = tokenService.issue(user.getId(), user.getTenantId(), user.getUsername());
+        Role role = Role.from(user.getRole());
+        String token = tokenService.issue(user.getId(), user.getTenantId(), user.getUsername(), role);
         return Map.of(
                 "token", token,
                 "userId", user.getId(),
                 "username", user.getUsername(),
                 "displayName", user.getDisplayName(),
-                "tenantId", user.getTenantId());
+                "tenantId", user.getTenantId(),
+                "role", role.name());
     }
 
     public Map<String, Object> currentUser(long userId) {
@@ -48,7 +51,8 @@ public class AuthService {
                 "userId", user.getId(),
                 "username", user.getUsername(),
                 "displayName", user.getDisplayName(),
-                "tenantId", user.getTenantId());
+                "tenantId", user.getTenantId(),
+                "role", Role.from(user.getRole()).name());
     }
 
     /** 供开发/测试初始化用户使用（生产走独立运维流程）。 */

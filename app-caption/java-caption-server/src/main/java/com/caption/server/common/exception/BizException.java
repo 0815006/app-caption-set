@@ -31,4 +31,24 @@ public class BizException extends RuntimeException {
     public static BizException upstream(String message) {
         return new BizException(ErrorCode.UPSTREAM_ERROR, message, 502);
     }
+
+    public static BizException badRequest(String message) {
+        return new BizException(ErrorCode.BAD_REQUEST, message, 400);
+    }
+
+    public static BizException conflict(String message) {
+        return new BizException(ErrorCode.CONFLICT, message, 409);
+    }
+
+    public static BizException tooManyRequests(String message) {
+        return new BizException(ErrorCode.TOO_MANY_REQUESTS, message, 429);
+    }
+
+    public static BizException payloadTooLarge(String message) {
+        return new BizException(ErrorCode.PAYLOAD_TOO_LARGE, message, 413);
+    }
+
+    public static BizException unsupportedMediaType(String message) {
+        return new BizException(ErrorCode.UNSUPPORTED_MEDIA_TYPE, message, 415);
+    }
 }

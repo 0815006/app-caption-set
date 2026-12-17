@@ -1,5 +1,6 @@
 package com.caption.server.config;
 
+import com.caption.server.common.security.PermissionInterceptor;
 import com.caption.server.modules.auth.UserContext;
 import com.caption.server.modules.auth.service.TokenService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,9 +16,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class SecurityConfig implements WebMvcConfigurer {
 
     private final TokenService tokenService;
+    private final PermissionInterceptor permissionInterceptor;
 
-    public SecurityConfig(TokenService tokenService) {
+    public SecurityConfig(TokenService tokenService, PermissionInterceptor permissionInterceptor) {
         this.tokenService = tokenService;
+        this.permissionInterceptor = permissionInterceptor;
     }
 
     @Override
@@ -25,6 +28,8 @@ public class SecurityConfig implements WebMvcConfigurer {
         registry.addInterceptor(new AuthInterceptor())
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/login", "/api/health");
+        registry.addInterceptor(permissionInterceptor)
+                .addPathPatterns("/api/**");
     }
 
     private class AuthInterceptor implements HandlerInterceptor {

@@ -23,6 +23,9 @@ public class SysUser {
 
     private String tenantId;
 
+    /** 角色：OPS_ENGINEER / ARCHITECT / LEAD / ADMIN。 */
+    private String role;
+
     private Boolean enabled;
 
     @TableField(fill = FieldFill.INSERT)

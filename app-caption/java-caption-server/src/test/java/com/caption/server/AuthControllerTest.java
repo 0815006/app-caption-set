@@ -40,6 +40,7 @@ class AuthControllerTest {
         user.setPasswordHash(authService.hashPassword("secret-pass"));
         user.setDisplayName("Alice");
         user.setTenantId("t-1");
+        user.setRole("ARCHITECT");
         user.setEnabled(true);
         userMapper.insert(user);
     }
@@ -54,6 +55,7 @@ class AuthControllerTest {
         assertThat(body.get("code")).isEqualTo(0);
         Map data = (Map) body.get("data");
         assertThat(data.get("token")).asString().isNotBlank();
+        assertThat(data.get("role")).isEqualTo("ARCHITECT");
         assertThat(data.toString()).doesNotContain("passwordHash").doesNotContain("secret-pass");
     }
 
@@ -84,6 +86,7 @@ class AuthControllerTest {
         Map data = (Map) me.getBody().get("data");
         assertThat(data.get("username")).isEqualTo("alice");
         assertThat(data.get("tenantId")).isEqualTo("t-1");
+        assertThat(data.get("role")).isEqualTo("ARCHITECT");
     }
 
     @Test

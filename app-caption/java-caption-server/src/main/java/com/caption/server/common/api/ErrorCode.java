@@ -7,6 +7,10 @@ public enum ErrorCode {
     UNAUTHORIZED(40100, "未登录或凭证失效"),
     FORBIDDEN(40300, "无权访问"),
     NOT_FOUND(40400, "资源不存在"),
+    CONFLICT(40900, "资源状态冲突"),
+    PAYLOAD_TOO_LARGE(41300, "请求体过大"),
+    UNSUPPORTED_MEDIA_TYPE(41500, "不支持的文件类型"),
+    TOO_MANY_REQUESTS(42900, "请求过于频繁"),
     UPSTREAM_ERROR(50200, "智能体核心服务异常"),
     INTERNAL_ERROR(50000, "服务内部错误");
 
