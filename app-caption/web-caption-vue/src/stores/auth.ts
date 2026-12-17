@@ -17,6 +17,7 @@ export const useAuthStore = defineStore('auth', () => {
         username: data.username,
         displayName: data.displayName,
         tenantId: data.tenantId,
+        role: data.role,
       }
     } finally {
       loading.value = false
@@ -31,6 +32,7 @@ export const useAuthStore = defineStore('auth', () => {
   function logout(): void {
     apiLogout()
     user.value = null
+    window.location.hash = '#/login'
   }
 
   return { user, loading, login, loadUser, logout }

@@ -87,6 +87,7 @@ export interface LoginData {
   username: string
   displayName: string
   tenantId: string
+  role: string
 }
 
 export interface UserInfo {
@@ -94,4 +95,5 @@ export interface UserInfo {
   username: string
   displayName: string
   tenantId: string
+  role: string
 }

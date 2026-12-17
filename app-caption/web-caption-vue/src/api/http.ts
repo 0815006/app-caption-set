@@ -67,3 +67,36 @@ export async function httpPost<T>(path: string, body: unknown): Promise<T> {
   })
   return handleResponse<T>(response)
 }
+
+export async function httpPut<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(body),
+  })
+  return handleResponse<T>(response)
+}
+
+export async function httpDelete<T>(path: string): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  return handleResponse<T>(response)
+}
+
+export async function httpUpload<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: form,
+  })
+  return handleResponse<T>(response)
+}
+
+/** 以原生 fetch 流式读取文本，适合导出 Markdown 等非 JSON 响应。 */
+export async function httpText(path: string): Promise<string> {
+  const response = await fetch(apiUrl(path), { headers: authHeaders() })
+  if (!response.ok) throw new ApiError(50000, response.status, '导出失败')
+  return response.text()
+}
