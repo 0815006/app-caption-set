@@ -43,8 +43,13 @@ logging:
 
 caption:
   secret-key: ${CAPTION_SECRET_KEY:}
+  analysis:
+    max-concurrent-per-user: 2
+    max-concurrent-global: 8
+    rate-limit-wait-seconds: 30
   file:
     root: ${CAPTION_FILE_ROOT:D:\data\caption}
     max-size-bytes: 52428800
     allowed-extensions: txt,log,md,csv,json,xml,yaml,yml,ini,conf,html,pdf,docx,xlsx
     retention-days: 365
+    chunk-retention-hours: 24

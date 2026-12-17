@@ -33,3 +33,5 @@ pnpm build        # 产物 dist/
 - 生产反代参考：`deploy/nginx-caption.conf.example`（proxy_buffering off / gzip off）
 
 架构见 [ARCHITECTURE.md](ARCHITECTURE.md)，规范见 [AGENTS.md](AGENTS.md)。
+
+部署、环境变量、目录权限与保留策略见 [docs/智能容量指挥官部署手册.md](docs/智能容量指挥官部署手册.md)。

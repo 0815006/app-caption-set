@@ -11,3 +11,14 @@ agent-core:
 
 auth:
   token-secret: CHANGE_ME_RANDOM_SECRET
+
+caption:
+  secret-key: CHANGE_ME_BASE64_32BYTE_KEY
+  analysis:
+    max-concurrent-per-user: 2
+    max-concurrent-global: 8
+    rate-limit-wait-seconds: 30
+  file:
+    root: D:\data\caption
+    retention-days: 365
+    chunk-retention-hours: 24

@@ -13,4 +13,6 @@ public class CaptionFileProperties {
     private long maxSizeBytes=52_428_800L;
     private List<String> allowedExtensions=new ArrayList<>(List.of("txt","log","md","csv","json","xml","yaml","yml","ini","conf","html","pdf","docx","xlsx"));
     private int retentionDays=365;
+    /** chunks 中间产物保留小时数，超期由 RetentionCleanupJob 归档清理。 */
+    private int chunkRetentionHours=24;
 }
