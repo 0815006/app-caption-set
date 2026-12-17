@@ -175,6 +175,40 @@ CREATE TABLE token_usage_record (
     usage_available   TINYINT NOT NULL DEFAULT 1,
     create_time       BIGINT NOT NULL DEFAULT 0
 );
+DROP TABLE IF EXISTS period_baseline;
+CREATE TABLE period_baseline (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, period_id BIGINT NOT NULL,
+ report_id BIGINT NOT NULL, period_name VARCHAR(128) NOT NULL DEFAULT '', peak_tps DECIMAL(18,4) NULL, cpu_pct DECIMAL(8,2) NULL,
+ mem_pct DECIMAL(8,2) NULL, db_active_sessions DECIMAL(18,4) NULL, pool_used_pct DECIMAL(8,2) NULL, avg_rt_ms DECIMAL(18,4) NULL,
+ health_score INT NULL, status VARCHAR(16) NOT NULL DEFAULT '', key_note VARCHAR(1024) NOT NULL DEFAULT '', is_current TINYINT NOT NULL DEFAULT 1,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS capacity_ledger_entry;
+CREATE TABLE capacity_ledger_entry (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL, period_id BIGINT NULL,
+ metric_code VARCHAR(64) NOT NULL, metric_name VARCHAR(128) NOT NULL, unit VARCHAR(32) NOT NULL DEFAULT '',
+ numeric_value DECIMAL(18,4) NULL, raw_value VARCHAR(255) NOT NULL DEFAULT '', saturation_pct DECIMAL(8,2) NOT NULL DEFAULT 0,
+ status VARCHAR(16) NOT NULL, report_id BIGINT NOT NULL, file_id BIGINT NULL, batch_id BIGINT NULL, evidence_note CLOB NULL,
+ recorded_at BIGINT NOT NULL, create_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS report_metric_row;
+CREATE TABLE report_metric_row (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, report_id BIGINT NOT NULL, code VARCHAR(64) NOT NULL, name VARCHAR(128) NOT NULL,
+ unit VARCHAR(32) NOT NULL DEFAULT '', extracted_value VARCHAR(512) NOT NULL DEFAULT '', threshold_rule VARCHAR(255) NOT NULL DEFAULT '',
+ saturation_pct DECIMAL(8,2) NOT NULL DEFAULT 0, status VARCHAR(16) NOT NULL, evidence_note CLOB NULL, sort_order INT NOT NULL DEFAULT 0,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
+DROP TABLE IF EXISTS analysis_report;
+CREATE TABLE analysis_report (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL DEFAULT '', system_id BIGINT NOT NULL,
+ batch_id BIGINT NULL, file_id BIGINT NULL, period_id BIGINT NULL, category_id VARCHAR(64) NOT NULL DEFAULT '',
+ analysis_mode VARCHAR(32) NOT NULL, title VARCHAR(255) NOT NULL, is_baseline TINYINT NOT NULL DEFAULT 0,
+ health_score INT NULL, status VARCHAR(16) NULL, headline_summary VARCHAR(1024) NOT NULL DEFAULT '',
+ top_bottlenecks CLOB NULL, markdown_report CLOB NOT NULL, chunk_meta CLOB NULL, result_json CLOB NULL,
+ confidence VARCHAR(8) NULL, assumptions CLOB NULL, file_version INT NULL, session_id VARCHAR(64) NOT NULL DEFAULT '',
+ run_id VARCHAR(64) NOT NULL DEFAULT '', created_by BIGINT NOT NULL DEFAULT 0,
+ create_time BIGINT NOT NULL DEFAULT 0, update_time BIGINT NOT NULL DEFAULT 0
+);
 DROP TABLE IF EXISTS ops_file_version;
 CREATE TABLE ops_file_version (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

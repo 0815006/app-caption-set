@@ -2,6 +2,7 @@ package com.caption.server.common.exception;
 
 import com.caption.server.common.api.ErrorCode;
 import com.caption.server.common.api.Result;
+import com.caption.server.modules.analysis.service.RateLimitExceededException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -26,6 +27,12 @@ public class GlobalExceptionHandler {
                 .map(err -> err.getField() + " " + err.getDefaultMessage())
                 .orElse(ErrorCode.BAD_REQUEST.getMessage());
         return ResponseEntity.badRequest().body(Result.fail(ErrorCode.BAD_REQUEST, message));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<Result<Void>> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(429).header("Retry-After", String.valueOf(ex.getRetryAfter()))
+                .body(Result.fail(ErrorCode.TOO_MANY_REQUESTS, ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

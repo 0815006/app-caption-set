@@ -1,0 +1,1 @@
+package com.caption.server.modules.analysis.mapper;import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.analysis.entity.AnalysisReport;public interface AnalysisReportMapper extends BaseMapper<AnalysisReport>{}

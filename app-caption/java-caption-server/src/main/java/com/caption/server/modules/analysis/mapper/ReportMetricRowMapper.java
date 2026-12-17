@@ -1,0 +1,1 @@
+package com.caption.server.modules.analysis.mapper;import com.baomidou.mybatisplus.core.mapper.BaseMapper;import com.caption.server.modules.analysis.entity.ReportMetricRow;public interface ReportMetricRowMapper extends BaseMapper<ReportMetricRow>{}
