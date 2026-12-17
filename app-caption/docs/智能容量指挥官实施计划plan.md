@@ -1,16 +1,16 @@
 # 智能容量指挥官 实施计划
 
 > **给执行代理的说明**：本计划按任务逐条执行，每完成一个任务勾选 checkbox 并本地提交；任务之间通过各任务的「接口」段衔接，不要自行改签名或命名。执行前先读需求文档与下方全局约束。
-> **文档状态**：v1.0（基于 PRD v1.4 编写，待评审）
+> **文档状态**：v1.1（桌面客户端移出本期实施范围，任务重编号；基于 PRD v1.4 编写，待评审）
 > **需求规格**：[智能容量指挥官需求prd.md](./智能容量指挥官需求prd.md)（v1.4）
 > **上级依据**：集合根 [AGENTS.md](../../../AGENTS.md)、本工程 [AGENTS.md](../../AGENTS.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)
 > **前置已完成**：三工程脚手架（含登录鉴权、SSE 透传、Electron 壳、双 SQLite 迁移器）与 `app-agent-core` 基础能力（会话/流式/取消/审批/恢复）。
 
-**目标**：在已完成的 `app-caption` 脚手架与 `app-agent-core` 之上，交付 PRD v1.4 定义的完整智能容量指挥官（Web 端 `java-caption-server` + `web-caption-vue`，以及桌面端 `app-caption-client` 业务落地）：多系统纳管与配置化指标、离线文件落盘与版本管理、经智能体完成的分析/基线/对比/推演、容量台账与预警待办。
+**目标**：在已完成的 `app-caption` 脚手架与 `app-agent-core` 之上，交付 PRD v1.4 定义的智能容量指挥官 **Web 端**（`java-caption-server` + `web-caption-vue`）：多系统纳管与配置化指标、离线文件落盘与版本管理、经智能体完成的分析/基线/对比/推演、容量台账与预警待办。**桌面客户端（`app-caption-client`）本期暂不实施**，其业务落地（CL-01～CL-04、AU-05）待后续单独计划。
 
 **架构**：后端按业务域拆 `modules`（dictionary / system / ops / analysis / baseline / forecast / alert / cockpit），所有分析类动作经统一的 `AgentRunExecutor` 组装 Prompt 并调用 `app-agent-core` 的 HTTP+SSE 接口，后台只做鉴权、持久化、归档与确定性校验；文件统一落盘 `caption.file.root`（默认 `D:\data\caption`），库中只存相对路径；前端为独立 Vue 3 单页应用，以「简洁优先」的信息层级呈现四大模块。
 
-**技术栈**：Java 21 / Spring Boot 3 / MyBatis Plus / Flyway（MySQL 8.4）/ WebClient SSE；Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + Vitest；Electron + better-sqlite3（客户端）。
+**技术栈**：Java 21 / Spring Boot 3 / MyBatis Plus / Flyway（MySQL 8.4）/ WebClient SSE；Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + Vitest。
 
 ---
 
@@ -51,9 +51,9 @@
 | M3 基线与对比 | 时期基线合并、设基线、跨时期对比与前端页面 | Task 16–18 | 基线唯一，退化信号表与对比报告可归档 |
 | M4 推演、预案与预警 | 容量推演、三情景/置信度、倒计时回写、预警规则与待办、推演页 | Task 19–21 | 推演可归档，倒计时联动生效，预警可触发 |
 | M5 指挥舱与交付 | 指挥舱聚合、全局检索、端到端验证、部署脚本 | Task 22–24 | 四大模块可用，构建/测试门禁通过 |
-| Part B 桌面客户端 | 本地 SQLite 业务迁移、IPC、分析链路、远端切换、打包 | Task 25–26 | 客户端本地链路冒烟通过 |
+| 桌面客户端（本期暂不实施） | 本地 SQLite 业务迁移、IPC、分析链路、远端切换、打包 | 后续单独计划 | 不在本期交付范围 |
 
-依赖顺序：Task 1 → 2 → 3..8 → 9..11 → 12 → 13..15 → 16 → 17 → 19 → 20 → 22 → 23 → 24 → 25 → 26。前端 Task 9 只依赖 Task 2 的登录角色契约即可先行开发，不阻塞后端。
+依赖顺序：Task 1 → 2 → 3..8 → 9..11 → 12 → 13..15 → 16 → 17 → 19 → 20 → 22 → 23 → 24（Task 25 为 P2 可延后项）。前端 Task 9 只依赖 Task 2 的登录角色契约即可先行开发，不阻塞后端。
 
 ### 1.1 跨工程依赖（`app-agent-core` 最小扩展）
 
@@ -251,7 +251,7 @@ styles/     theme.css（CSS 变量：深色 #0B0F19 / 浅色 #F4F6F9、状态色
 
 - 后端：沿用 `application-test.yml`（H2 MySQL 模式、Flyway 关闭）+ `schema-test.sql` 同步全部新表；Controller 用 `@SpringBootTest` + `MockMvc`，core 用 `MockWebServer` 模拟 SSE；每个迁移补 `FlywayMigrationTest` 断言（脚本存在、版本连续、关键表/列）。门禁 `mvn -q test`。
 - 前端：新增 `vitest` + `@vue/test-utils` + `jsdom`（`pnpm test`）；对 `utils/format.ts`、`api/http.ts`、`stores/*` 及关键组件（`StatusTag`/`MetricCard`/`ForecastResultTabs`）写单测；门禁 `pnpm test`、`pnpm typecheck`、`pnpm build`。
-- 客户端：`pnpm test`、`pnpm typecheck`、`pnpm build`；SQLite 迁移用内存库单测。
+- 桌面客户端本期暂不实施，相关测试门禁不纳入本期。
 - 每个 Task 完成后本地 commit；禁止提交 `.env`、密钥与真实数据。
 
 ---
@@ -774,7 +774,7 @@ styles/     theme.css（CSS 变量：深色 #0B0F19 / 浅色 #F4F6F9、状态色
 - [ ] **Step 5：Commit**
   `git commit -m "feat(caption-web): add forecast page with scenarios, knee curve and alert management"`
 
-### 阶段五 M5：指挥舱、交付与客户端
+### 阶段五 M5：指挥舱与交付
 
 ### Task 22：指挥舱聚合 API（系统卡片、倒计时、风险待办、审计流、全局检索）
 
@@ -847,54 +847,9 @@ styles/     theme.css（CSS 变量：深色 #0B0F19 / 浅色 #F4F6F9、状态色
 - [ ] **Step 5：Commit**
   `git commit -m "feat(caption): add retention cleanup, rate limit config and deployment scripts"`
 
-### Part B：桌面客户端（`app-caption-client`）
+> **范围外（本期暂不实施）**：桌面客户端 `app-caption-client` 的业务落地（CL-01～CL-04、AU-05：SQLite 业务迁移、IPC 业务接口、本地/远端分析链路、渲染层页面、打包与冒烟）**本期暂不实施**，脚手架保留，待后续单独编写客户端实施计划再排期。
 
-### Task 25：客户端业务落地（SQLite V2 迁移、IPC 业务接口、本地/远端分析链路、渲染层页面）
-
-**覆盖需求**：CL-01、CL-02、CL-03、CL-04、AU-05
-**文件**：
-- Create: `app-caption-client/src/main/db/migrations/sqlite/V2__init_business.sql`（业务表 SQLite 镜像：`managed_system/system_metric_binding/metric_definition/business_period/file_category/ops_batch/ops_file/analysis_report/report_metric_row/capacity_ledger_entry/period_baseline/skill_definition/skill_revision/model_routing/special_event_countdown/alert_rule/alert_todo`；时间 `INTEGER`、布尔 `INTEGER`）、`src/main/ipc/businessHandlers.ts`、`src/main/services/{localBusinessService.ts, remoteBusinessService.ts}`
-- Modify: `src/main/db/migrator.ts`（注册 V2）、`src/main/ipc/registerHandlers.ts`、`src/preload/index.ts`（暴露 `window.caption.*` 受限通道，严禁通用 SQL/Shell/任意 FS）、`src/renderer/api/{localBusiness.ts, remoteBusiness.ts}`、`src/renderer/views/*`（新增指挥舱/系统/推演/配置四个页面，复用 Web 的业务语义与简洁性总则，组件独立实现）
-- Test: `app-caption-client/tests/businessMigration.test.ts`、`src/main/services/localBusinessService.test.ts`
-
-**接口**：
-- IPC 通道（仅白名单）：`caption:systems:list/save`、`caption:ops:listBatches/uploadFile/updateFile`、`caption:analysis:run/cancel/status`、`caption:forecast:listCountdowns`、`caption:config:listMetrics`、`caption:settings:get/setRemoteMode`。
-- 本地模式：主进程以一次性 `AGENT_CORE_TOKEN` 启动内嵌 core（client 模式，仅 `127.0.0.1`），分析调用 core `/api/v1/runs/stream`；本地文件必须位于用户授权目录白名单内（复用 `pathGuard`）；写/删/执行操作经 `approval` 事件弹窗确认。
-- 远端模式：`remoteMode={enabled:boolean, baseUrl:string}` 保存于 `safeStorage`；开启后业务接口与 SSE 转发到远端 `app-caption` 后端（复用 Web 登录态）。
-
-- [ ] **Step 1：写失败测试**
-  `businessMigration.test.ts`：内存 SQLite 执行 V1→V2 后表齐全、版本记录为 2；重复执行不报错。`localBusinessService.test.ts`：未授权目录上传被拒绝；分析调用 core client 且带一次性 Token；远端模式下请求命中配置的 `baseUrl`。
-- [ ] **Step 2：运行验证失败**
-  Run: `pnpm test` → FAIL。
-- [ ] **Step 3：实现**
-  `caption_db.sqlite` 仅主进程读写，渲染层经 IPC；`agent_core_db.sqlite` 由 Python 独占，主进程只传绝对路径；本地迁移前自动备份到 `<userData>/backups/`（保留最近 3 份）；页面遵循 PRD 6.1 简洁性总则。
-- [ ] **Step 4：运行验证通过**
-  Run: `pnpm test`、`pnpm typecheck`、`pnpm build` → PASS。
-- [ ] **Step 5：Commit**
-  `git commit -m "feat(caption-client): add local business storage, IPC and analysis flow"`
-
-### Task 26：客户端打包与冒烟验证
-
-**覆盖需求**：CL-01～CL-04、AU-05、PRD §7.5
-**文件**：
-- Modify: `app-caption-client/deploy/build-client-win.ps1`、`electron-builder.yml`、`app-caption-client/README.md`
-- Create: `app-caption-client/scripts/smoke-client-win.ps1`
-
-**接口**：
-- 打包产物输出 `app-caption-client/bin/client/win/`；安装包内 `resources/agent-core` 为 PyInstaller `--onedir` 产物；首次启动在 `<userData>/db/` 创建 `caption_db.sqlite` 与 `agent_core_db.sqlite`。
-
-- [ ] **Step 1：冒烟脚本（失败）**
-  `smoke-client-win.ps1` 启动应用后断言：`<userData>/db/` 两个库存在且 `schema_migrations` 版本正确；本地 core 端口仅绑定 `127.0.0.1`；无 `AGENT_CORE_TOKEN` 的请求返回 401；远端模式切换后 `/api/health` 探测成功。
-- [ ] **Step 2：运行验证失败**
-  Run: `powershell -ExecutionPolicy Bypass -File deploy/build-client-win.ps1` 后运行冒烟脚本 → FAIL（尚未接入）。
-- [ ] **Step 3：更新打包脚本与文档**
-  确保同步最新 core 产物（`sync-agent-core-win.ps1`）、迁移脚本随包分发；README 写明本地/远端模式与授权目录配置。
-- [ ] **Step 4：运行验证通过**
-  Run: 构建脚本 + 冒烟脚本 → PASS；`pnpm test`、`pnpm typecheck` → PASS。
-- [ ] **Step 5：Commit**
-  `git commit -m "feat(caption-client): finalize packaging and smoke test"`
-
-### Task 27（P2，可延后）：Skill 评测回归
+### Task 25（P2，可延后）：Skill 评测回归
 
 **覆盖需求**：CF-14（P2）
 **文件**：
@@ -936,23 +891,23 @@ styles/     theme.css（CSS 变量：深色 #0B0F19 / 浅色 #F4F6F9、状态色
 | 预警与回测 | FC-18、FC-19、FC-22 | Task 20、21 |
 | 配置-字典 | CF-01～CF-04 | Task 1、3、11 |
 | 配置-Skill | CF-10～CF-13 | Task 1、4、11、12 |
-| 配置-Skill | CF-14（P2） | Task 27 |
+| 配置-Skill | CF-14（P2） | Task 25 |
 | 配置-模型 | CF-20～CF-23 | Task 5、11 |
 | 配置-模型 | CF-24～CF-27 | Task 5、11（依赖 D1/D2 降级） |
 | 鉴权权限 | AU-01～AU-04 | Task 2 + 各 Controller |
-| 鉴权权限 | AU-05 | Task 25、26 |
-| 桌面客户端 | CL-01～CL-04 | Task 25、26 |
+| 鉴权权限 | AU-05 | 暂不实施（桌面端后续单独计划） |
+| 桌面客户端 | CL-01～CL-04 | 暂不实施（后续单独计划） |
 | 界面简洁 | UI-01～UI-08 | Task 9、10、11、14、18、21、23 |
 | 分析契约 | PRD 4.1～4.6 | Task 12、13、16、17、19 |
 | 非功能 | 性能/可靠性/安全/审计/生命周期/部署 | Task 7、12、13、20、24 |
 
 ## 六、自检清单（Self-Review）
 
-1. **规格覆盖**：PRD 十二章逐节核对，所有 P0/P1/P2 需求编号均在上表映射到任务；无遗漏项；P2 项（CF-14、CF-27、FC-22）已在 Task 27 / Task 5 / Task 20 落位。
+1. **规格覆盖**：PRD 十二章逐节核对，所有 P0/P1/P2 需求编号均在上表映射到任务；无遗漏项；P2 项（CF-14、CF-27、FC-22）已在 Task 25 / Task 5 / Task 20 落位；桌面客户端（CL-01～CL-04、AU-05）按评审决定移出本期，暂不实施。
 2. **步骤可执行性**：每个 Task 均有「写失败测试 → 运行验证失败 → 实现 → 运行验证通过 → Commit」五步，命令与预期结果明确；无「TBD / 适当处理」类空步骤。
 3. **命名一致性**：`AgentRunExecutor.execute(AnalysisTaskSpec, AnalysisSseSink)`、`CoreAgentClient`、`AnalysisResultParser.parse(AnalysisMode, String)`、`ReportArchiveService.archiveSingleFile(...)`、`FileStorageService.store(...)`、`TenantGuard.requireSameTenant(...)` 在各任务中引用一致；表名与 3.1 一致。
 4. **评审关注点归属**：路径穿越 → Task 7；模型输出不合规 → Task 12；并发/取消/恢复 → Task 12、15；跨租户/越权 → Task 2；基线唯一/陈旧输入 → Task 16、19。
-5. **比例与边界**：计划只锁定执行者无法自行决定的内容（表结构、接口签名、路由、状态机、测试断言），未展开业务实现全文；客户端独立实现但共享协议语义，与 PRD「前端独立演进」一致。
+5. **比例与边界**：计划只锁定执行者无法自行决定的内容（表结构、接口签名、路由、状态机、测试断言），未展开业务实现全文；本期范围为 Web 端，桌面客户端不在本期实施。
 
 ## 七、风险与待评审决策
 
@@ -967,6 +922,7 @@ styles/     theme.css（CSS 变量：深色 #0B0F19 / 浅色 #F4F6F9、状态色
 | 7 | 数据隔离粒度 | 采用租户级共享 + 角色功能权限（与 PRD 开放问题 8 建议一致）；`created_by` 记录归属；系统级 ACL 二期 | 中 |
 | 8 | 分析并发限流 | 单用户默认 2、全局默认 8，超限 429 + `Retry-After`；配置可在 `application.yml` 调整 | 低 |
 | 9 | 测试数据库 | 沿用脚手架 H2 MySQL 模式 + `schema-test.sql`，Flyway 脚本本身通过 `FlywayMigrationTest` 静态断言 + 本地 MySQL 联调验证 | 低 |
+| 10 | 桌面客户端暂不实施 | CL-01～CL-04、AU-05 移出本期实施范围；`app-caption-client` 脚手架保留，后续单独编写实施计划再排期 | 范围收敛 |
 
 ---
 
