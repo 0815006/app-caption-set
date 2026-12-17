@@ -157,6 +157,24 @@ CREATE TABLE caption_setting (
     update_time   BIGINT        NOT NULL DEFAULT 0,
     CONSTRAINT uk_caption_setting_tenant_key UNIQUE (tenant_id, setting_key)
 );
+DROP TABLE IF EXISTS token_usage_record;
+CREATE TABLE token_usage_record (
+    id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tenant_id         VARCHAR(64) NOT NULL DEFAULT '',
+    system_id         BIGINT NULL,
+    report_id         BIGINT NULL,
+    session_id        VARCHAR(64) NOT NULL DEFAULT '',
+    run_id            VARCHAR(64) NOT NULL DEFAULT '',
+    stage             VARCHAR(32) NOT NULL DEFAULT '',
+    model_name        VARCHAR(128) NOT NULL DEFAULT '',
+    prompt_tokens     INT NOT NULL DEFAULT 0,
+    completion_tokens INT NOT NULL DEFAULT 0,
+    total_tokens      INT NOT NULL DEFAULT 0,
+    cost_amount       DECIMAL(14,6) NOT NULL DEFAULT 0,
+    recorded_at       BIGINT NOT NULL DEFAULT 0,
+    usage_available   TINYINT NOT NULL DEFAULT 1,
+    create_time       BIGINT NOT NULL DEFAULT 0
+);
 DROP TABLE IF EXISTS managed_system;
 CREATE TABLE managed_system (
     id                 BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -12,6 +12,7 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(41500, "不支持的文件类型"),
     TOO_MANY_REQUESTS(42900, "请求过于频繁"),
     UPSTREAM_ERROR(50200, "智能体核心服务异常"),
+    SECRET_KEY_MISSING(50001, "模型密钥主密钥未配置"),
     INTERNAL_ERROR(50000, "服务内部错误");
 
     private final int code;
