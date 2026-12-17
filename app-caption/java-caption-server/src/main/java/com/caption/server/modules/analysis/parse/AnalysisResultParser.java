@@ -3,7 +3,6 @@ package com.caption.server.modules.analysis.parse;
 import com.caption.server.modules.analysis.prompt.AnalysisMode;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.*;
 import org.springframework.stereotype.Component;
 
@@ -34,7 +33,7 @@ import org.springframework.stereotype.Component;
    if(!List.of("healthy","warning","critical","missing").contains(status))e.add(prefix+"status 非法");double sat=m.path("saturationPct").asDouble(Double.NaN);if(Double.isNaN(sat))e.add(prefix+"saturationPct 缺失");
    if("missing".equals(status)){if(sat!=-1)e.add(prefix+"status=missing 时 saturationPct 必须为 -1");if(!"未在文本中检出".equals(m.path("extractedValue").asText()))e.add(prefix+"missing 指标 extractedValue 必须为 未在文本中检出");}
    else if(sat==-1)e.add(prefix+"非 missing 指标 saturationPct 不能为 -1");
-   if(!Double.isNaN(sat)&&(sat>100||(sat<0&&sat!=-1))){((ObjectNode)m).put("evidenceNote",m.path("evidenceNote").asText("")+" [需人工复核]");}
+   if(!Double.isNaN(sat)&&(sat>100||(sat<0&&sat!=-1)))e.add(prefix+"saturationPct 必须在 0..100 或 -1");
   }
  }
  private void validateCompare(JsonNode n,List<String> e){if(!n.path("scalingEfficiencyNote").isTextual())e.add("scalingEfficiencyNote 缺失");if(!n.path("degradationSignals").isArray())e.add("degradationSignals 必须为数组");if(!n.path("markdownReport").isTextual())e.add("markdownReport 缺失");}

@@ -5,6 +5,8 @@ import com.caption.server.common.api.ErrorCode;
 import com.caption.server.common.exception.BizException;
 import com.caption.server.modules.audit.service.AuditService;
 import com.caption.server.modules.auth.UserContext;
+import com.caption.server.modules.dictionary.entity.*;
+import com.caption.server.modules.dictionary.mapper.*;
 import com.caption.server.modules.ops.dto.*;
 import com.caption.server.modules.ops.entity.*;
 import com.caption.server.modules.ops.mapper.*;
@@ -19,8 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service public class OpsFileService {
  private final OpsFileMapper files;private final OpsFileVersionMapper versions;private final OpsBatchService batches;
- private final SystemService systems;private final FileStorageService storage;private final AuditService audit;
- public OpsFileService(OpsFileMapper f,OpsFileVersionMapper v,OpsBatchService b,SystemService s,FileStorageService st,AuditService a){files=f;versions=v;batches=b;systems=s;storage=st;audit=a;}
+ private final SystemService systems;private final FileStorageService storage;private final AuditService audit;private final FileCategoryMapper categories;private final BusinessPeriodMapper periods;
+ public OpsFileService(OpsFileMapper f,OpsFileVersionMapper v,OpsBatchService b,SystemService s,FileStorageService st,AuditService a,FileCategoryMapper c,BusinessPeriodMapper p){files=f;versions=v;batches=b;systems=s;storage=st;audit=a;categories=c;periods=p;}
  public OpsFile requireOwned(UserContext.CurrentUser u,Long id){OpsFile f=files.selectById(id);if(f==null||Boolean.TRUE.equals(f.getDeleted())||!u.tenantId().equals(f.getTenantId()))throw BizException.notFound("文件不存在");return f;}
  @Transactional public OpsFileView upload(UserContext.CurrentUser u,Long batchId,MultipartFile file,Long categoryId,Long periodId,String captureWindow,String remark){
   if(file==null||file.isEmpty())throw BizException.badRequest("文件内容不能为空");
@@ -33,7 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
   catch(FileValidationException ex){throw mapValidation(ex);}
  }
  private OpsFileView create(UserContext.CurrentUser u,Long batchId,String name,String contentType,byte[] bytes,Long categoryId,Long periodId,String window,String remark,String source){
-  OpsBatch b=batches.requireOwned(u,batchId);ManagedSystem sys=systems.requireOwned(u,b.getSystemId());
+  OpsBatch b=batches.requireOwned(u,batchId);ManagedSystem sys=systems.requireOwned(u,b.getSystemId());requireOwnedCategory(u,categoryId);requireOwnedPeriod(u,periodId);
   OpsFile f=new OpsFile();f.setTenantId(u.tenantId());f.setSystemId(sys.getId());f.setBatchId(batchId);f.setFileName(name);f.setCategoryId(categoryId);f.setPeriodId(periodId);f.setCaptureWindow(nvl(window));f.setRemark(nvl(remark));f.setContentType(nvl(contentType));f.setVersion(1);f.setStatus("pending");f.setSourceType(source);f.setDeleted(false);f.setUploadedBy(u.userId());f.setUploadedAt(System.currentTimeMillis());
   files.insert(f);
   StoredFile stored=storage.store(u.tenantId(),sys.getCode(),batchId,f.getId(),1,name,bytes,source);
@@ -59,6 +61,8 @@ import org.springframework.web.multipart.MultipartFile;
  }
  public List<OpsFileVersion> versions(UserContext.CurrentUser u,Long id){requireOwned(u,id);return versions.selectList(new LambdaQueryWrapper<OpsFileVersion>().eq(OpsFileVersion::getFileId,id).orderByDesc(OpsFileVersion::getVersion));}
  public void parse(UserContext.CurrentUser u,Long id){requireOwned(u,id);throw new BizException(ErrorCode.UPSTREAM_ERROR,"DOC_PARSE_UNAVAILABLE",501);}
+ private void requireOwnedCategory(UserContext.CurrentUser u,Long id){if(id==null)return;FileCategory c=categories.selectById(id);if(c==null||(c.getTenantId()!=null&&!c.getTenantId().isEmpty()&&!u.tenantId().equals(c.getTenantId())))throw BizException.badRequest("文件类目不存在或无权访问");}
+ private void requireOwnedPeriod(UserContext.CurrentUser u,Long id){if(id==null)return;BusinessPeriod p=periods.selectById(id);if(p==null||(p.getTenantId()!=null&&!p.getTenantId().isEmpty()&&!u.tenantId().equals(p.getTenantId())))throw BizException.badRequest("业务时期不存在或无权访问");}
  private void addVersion(OpsFile f,int ver,String path,long size,String sum,String note,long by){OpsFileVersion v=new OpsFileVersion();v.setFileId(f.getId());v.setVersion(ver);v.setStoragePath(path);v.setSizeBytes(size);v.setChecksumSha256(sum);v.setNote(note);v.setCreatedBy(by);versions.insert(v);}
  private BizException mapValidation(FileValidationException ex){if(ex.getMessage().contains("大小"))return BizException.payloadTooLarge(ex.getMessage());if(ex.getMessage().contains("类型"))return BizException.unsupportedMediaType(ex.getMessage());return BizException.badRequest(ex.getMessage());}
  private String nvl(String s){return s==null?"":s;}

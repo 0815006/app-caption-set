@@ -33,13 +33,13 @@ import org.springframework.stereotype.Service;
    OpsFile f=files.selectById(fileId);ManagedSystem sys=systems.requireOwned(user,f.getSystemId());OpsBatch batch=batches.selectById(f.getBatchId());
    FileCategory cat=f.getCategoryId()==null?null:visible(categories.selectById(f.getCategoryId()),user.tenantId());BusinessPeriod period=f.getPeriodId()!=null?periods.selectById(f.getPeriodId()):(batch==null?null:periods.selectById(batch.getPeriodId()));
    SkillDefinition skill=cat==null?null:skills.selectById(cat.getBoundSkillId());if(skill!=null&&!skill.getTenantId().isEmpty()&&!user.tenantId().equals(skill.getTenantId()))skill=null;
-   AnalysisTaskSpec spec=AnalysisTaskSpec.builder().mode(AnalysisMode.SINGLE_FILE).user(user).system(sys).file(f).categoryName(cat==null?"":cat.getCode()).periodName(period==null?"":period.getName()).skill(skill).metrics(systems.detail(user,sys.getId()).metrics()).build();
+   AnalysisTaskSpec spec=AnalysisTaskSpec.builder().mode(AnalysisMode.SINGLE_FILE).user(user).system(sys).file(f).categoryName(cat==null?"":cat.getCode()).periodName(period==null?"":period.getName()).periodId(period==null?null:period.getId()).skill(skill).metrics(systems.detail(user,sys.getId()).metrics()).build();
    Claim claim=new Claim(spec,lease,new AtomicBoolean(false));running.put(fileId,claim);return claim;
   }catch(RuntimeException ex){lease.close();throw ex;}
  }
  public RunOutcome execute(Claim claim,AnalysisSseSink sink){
   AnalysisTaskSpec spec=claim.spec();RunOutcome out=null;try{
-   AtomicInteger seq=new AtomicInteger(0);AnalysisSseSink wrapped=e->{if(claim.cancelled().get())return;seq.accumulateAndGet((int)e.seqNo(),Math::max);if(!e.runId().isBlank())files.update(null,new UpdateWrapper<OpsFile>().eq("id",spec.getFile().getId()).set("current_run_id",e.runId()).set("current_session_id",e.sessionId()));if(sink!=null)sink.onEvent(e);};
+   AtomicInteger seq=new AtomicInteger(0);AtomicBoolean wroteRunId=new AtomicBoolean(false);AnalysisSseSink wrapped=e->{if(claim.cancelled().get())return;seq.accumulateAndGet((int)e.seqNo(),Math::max);if(!e.runId().isBlank()&&wroteRunId.compareAndSet(false,true))files.update(null,new UpdateWrapper<OpsFile>().eq("id",spec.getFile().getId()).set("current_run_id",e.runId()).set("current_session_id",e.sessionId()));if(sink!=null)sink.onEvent(e);};
    out=executor.execute(spec,wrapped,claim.cancelled()::get);
    if(claim.cancelled().get())return out;
    if(out.success()){

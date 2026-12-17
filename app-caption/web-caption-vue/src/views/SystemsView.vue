@@ -16,7 +16,7 @@ import { analyzeFile, cancelAnalysis, getAnalysisStatus, resumeAnalysis } from '
 import { listReports } from '@/api/analysis'
 import type { AnalysisReport, AgentEvent } from '@/types/capacity'
 import { useSystemStore } from '@/stores/system'
-import type { ManagedSystem, OpsFileView } from '@/types/capacity'
+import type { HealthStatus, ManagedSystem, OpsFileView } from '@/types/capacity'
 
 const route = useRoute()
 const router = useRouter()
@@ -169,7 +169,7 @@ function stageLabel(type: string): string {
           <li v-for="item in store.systems" :key="item.id" :class="{ active: routeId === item.id }">
             <button type="button" @click="selectSystem(item.id)">
               <span class="name">{{ item.name }}</span>
-              <StatusTag :status="(item.status as any)" />
+              <StatusTag :status="(item.status as HealthStatus | 'missing')" />
             </button>
             <div class="ops">
               <el-button link size="small" @click="openEdit(item)">编辑</el-button>
@@ -187,7 +187,7 @@ function stageLabel(type: string): string {
               <h2>{{ store.current.system.name }}</h2>
               <p>{{ store.current.system.code }} · {{ store.current.system.businessLine || '未设置业务线' }}</p>
             </div>
-            <StatusTag :status="(store.current.system.status as any)" />
+            <StatusTag :status="(store.current.system.status as HealthStatus | 'missing')" />
           </div>
 
           <BatchPanel @file-selected="uploadVisible = true" />

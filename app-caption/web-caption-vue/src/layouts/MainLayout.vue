@@ -22,9 +22,9 @@ const menus = [
 const visibleMenus = computed(() => menus.filter((item) => !auth.user?.role || item.roles.includes(auth.user.role)))
 const routeRoles = computed(() => (route.meta.roles as string[] | undefined) ?? [])
 
-onMounted(() => {
+onMounted(async () => {
   document.documentElement.dataset.theme = theme.value
-  if (!auth.user) void auth.loadUser()
+  if (!auth.user) await auth.loadUser()
   guardRole()
 })
 

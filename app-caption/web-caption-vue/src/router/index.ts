@@ -25,11 +25,7 @@ router.beforeEach((to) => {
   if (to.name === 'login' && getToken()) {
     return { name: 'cockpit' }
   }
-  const roles = (to.meta.roles as string[] | undefined) ?? []
-  const token = getToken()
-  if (roles.length > 0 && token) {
-    // 角色守卫延迟到用户信息加载后由 MainLayout 处理；此处避免每次路由请求额外开销。
-  }
+  // 角色级守卫由 MainLayout 在用户信息加载完成后统一处理
   return true
 })
 

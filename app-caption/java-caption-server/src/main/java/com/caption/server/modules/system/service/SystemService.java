@@ -61,7 +61,7 @@ import org.springframework.transaction.annotation.Transactional;
   return dedup.values().stream().filter(m->Boolean.TRUE.equals(m.getIsMandatory())||custom.contains(m.getId())).toList();
  }
  private long count(String table,String column,long id){try{Long n=jdbc.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE "+column+"=?",Long.class,id);return n==null?0:n;}catch(DataAccessException ex){return 0;}}
- private void validate(SystemRequest q){if(q.name()==null||q.name().isBlank()||q.code()==null||q.code().isBlank())throw BizException.badRequest("名称和编码不能为空");}
+ private void validate(SystemRequest q){if(q.name()==null||q.name().isBlank()||q.code()==null||q.code().isBlank())throw BizException.badRequest("名称和编码不能为空");if(!q.code().matches("[A-Za-z0-9._-]+"))throw BizException.badRequest("编码仅允许字母、数字、点、下划线、中划线");}
  private void apply(ManagedSystem s,SystemRequest q){s.setName(q.name());s.setCode(q.code());s.setBusinessLine(nvl(q.businessLine()));s.setTier(q.tier()==null||q.tier().isBlank()?"P1":q.tier());s.setOwner(nvl(q.owner()));s.setArchitecture(nvl(q.architecture()));}
  private String nvl(String s){return s==null?"":s;}
 }
