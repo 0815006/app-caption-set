@@ -5,7 +5,7 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: ${CAPTION_DB_URL:jdbc:mysql://127.0.0.1:3306/caption_db?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=UTC}
+    url: ${CAPTION_DB_URL:jdbc:mysql://127.0.0.1:3306/caption_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC}
     username: ${CAPTION_DB_USERNAME:caption}
     password: ${CAPTION_DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
