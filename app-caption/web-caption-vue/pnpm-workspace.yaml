@@ -1,7 +1,4 @@
 allowBuilds:
-  esbuild: set this to true or false
-  vue-demi: set this to true or false
-# pnpm 10+ 配置：放行必要的依赖构建脚本（esbuild 平台二进制、vue-demi 切换）
-onlyBuiltDependencies:
-  - esbuild
-  - vue-demi
+  # pnpm 11 配置：放行必要的依赖构建脚本（esbuild 平台二进制、vue-demi 切换）
+  esbuild: true
+  vue-demi: true

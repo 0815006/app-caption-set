@@ -18,7 +18,7 @@ async function handleLogin(): Promise<void> {
   try {
     await authStore.login(form.username, form.password)
     ElMessage.success('登录成功')
-    await router.push({ name: 'workspace' })
+    await router.push({ name: 'cockpit' })
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : '登录失败'
   }

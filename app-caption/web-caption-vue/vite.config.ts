@@ -10,9 +10,10 @@ export default defineConfig({
     },
   },
   server: {
+    port: 8088,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8098',
         changeOrigin: true,
         // SSE 透传：禁用代理缓冲（http-proxy 默认流式转发，显式关闭压缩）
         configure: (proxy) => {
