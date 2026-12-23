@@ -1,46 +1,74 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --app-background: #f5f7fa;
+  --app-background: #f4f6f9;
   --app-surface: #ffffff;
-  --app-surface-muted: #eef2f6;
-  --app-text: #1e293b;
+  --app-surface-elevated: #ffffff;
+  --app-surface-muted: #f1f5f9;
+  --app-surface-hover: #eef2f7;
+  --app-text: #0f172a;
+  --app-text-secondary: #475569;
   --app-text-muted: #64748b;
-  --app-border: #d9e0e8;
+  --app-border: #e2e8f0;
+  --app-border-strong: #cbd5e1;
   --app-primary: #2563eb;
+  --app-primary-hover: #1d4ed8;
+  --app-primary-soft: #eff6ff;
   --app-success: #059669;
   --app-warning: #d97706;
   --app-critical: #dc2626;
-  --app-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --app-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --app-background: #0f172a;
-  --app-surface: #1b2336;
-  --app-surface-muted: #272f42;
+  --app-background: #0b0f19;
+  --app-surface: #131a2a;
+  --app-surface-elevated: #172033;
+  --app-surface-muted: #1b2436;
+  --app-surface-hover: #202b40;
   --app-text: #f8fafc;
+  --app-text-secondary: #cbd5e1;
   --app-text-muted: #94a3b8;
-  --app-border: #475569;
-  --app-primary: #60a5fa;
-  --app-success: #22c55e;
+  --app-border: #263247;
+  --app-border-strong: #334155;
+  --app-primary: #3b82f6;
+  --app-primary-hover: #2563eb;
+  --app-primary-soft: rgba(37, 99, 235, 0.15);
+  --app-success: #10b981;
   --app-warning: #f59e0b;
   --app-critical: #ef4444;
-  --app-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --app-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+}
+
+:root {
+  --el-color-primary: var(--app-primary);
+  --el-color-success: var(--app-success);
+  --el-color-warning: var(--app-warning);
+  --el-color-danger: var(--app-critical);
+  --el-bg-color: var(--app-surface);
+  --el-bg-color-overlay: var(--app-surface-elevated);
+  --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted);
+  --el-border-color: var(--app-border);
+  --el-border-color-light: var(--app-border);
+  --el-text-color-primary: var(--app-text);
+  --el-text-color-regular: var(--app-text-secondary);
+  --el-text-color-secondary: var(--app-text-muted);
 }
 
 body {
   margin: 0;
   background: var(--app-background);
   color: var(--app-text);
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 .app-card {
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--app-surface);
-  box-shadow: var(--app-shadow);
+  box-shadow: none;
 }
 
 .status-healthy { color: var(--app-success); }

@@ -1,8 +1,20 @@
 import { httpGet } from '@/api/http'
 import type { AlertTodo, ManagedSystem, AnalysisReport, SpecialEventCountdown } from '@/types/capacity'
 
+export interface CockpitSnapshotMetric {
+  code: string
+  name: string
+  extractedValue: string
+  saturationPct: number
+  status: 'healthy' | 'warn' | 'crit' | 'missing'
+}
+
+export interface CockpitSystem extends ManagedSystem {
+  snapshotMetrics?: CockpitSnapshotMetric[]
+}
+
 export interface CockpitOverview {
-  systems: ManagedSystem[]
+  systems: CockpitSystem[]
   countdowns: SpecialEventCountdown[]
   riskTodos: AlertTodo[]
 }

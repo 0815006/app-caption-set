@@ -3,6 +3,7 @@ package com.caption.server.modules.ops.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.caption.server.common.api.ErrorCode;
 import com.caption.server.common.exception.BizException;
+import com.caption.server.config.CaptionFileProperties;
 import com.caption.server.modules.audit.service.AuditService;
 import com.caption.server.modules.auth.UserContext;
 import com.caption.server.modules.dictionary.entity.*;
@@ -21,8 +22,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service public class OpsFileService {
  private final OpsFileMapper files;private final OpsFileVersionMapper versions;private final OpsBatchService batches;
- private final SystemService systems;private final FileStorageService storage;private final AuditService audit;private final FileCategoryMapper categories;private final BusinessPeriodMapper periods;
- public OpsFileService(OpsFileMapper f,OpsFileVersionMapper v,OpsBatchService b,SystemService s,FileStorageService st,AuditService a,FileCategoryMapper c,BusinessPeriodMapper p){files=f;versions=v;batches=b;systems=s;storage=st;audit=a;categories=c;periods=p;}
+ private final SystemService systems;private final FileStorageService storage;private final FileTextExtractor extractor;private final CaptionFileProperties props;private final AuditService audit;private final FileCategoryMapper categories;private final BusinessPeriodMapper periods;
+ public OpsFileService(OpsFileMapper f,OpsFileVersionMapper v,OpsBatchService b,SystemService s,FileStorageService st,FileTextExtractor ex,CaptionFileProperties p,AuditService a,FileCategoryMapper c,BusinessPeriodMapper bp){files=f;versions=v;batches=b;systems=s;storage=st;extractor=ex;props=p;audit=a;categories=c;periods=bp;}
  public OpsFile requireOwned(UserContext.CurrentUser u,Long id){OpsFile f=files.selectById(id);if(f==null||Boolean.TRUE.equals(f.getDeleted())||!u.tenantId().equals(f.getTenantId()))throw BizException.notFound("文件不存在");return f;}
  @Transactional public OpsFileView upload(UserContext.CurrentUser u,Long batchId,MultipartFile file,Long categoryId,Long periodId,String captureWindow,String remark){
   if(file==null||file.isEmpty())throw BizException.badRequest("文件内容不能为空");
@@ -44,6 +45,14 @@ import org.springframework.web.multipart.MultipartFile;
   audit.record(u.userId(),"file_upload","file",String.valueOf(f.getId()),"","","ok",name);return OpsFileView.of(f);
  }
  public String content(UserContext.CurrentUser u,Long id){return storage.readText(requireOwned(u,id).getStoragePath(),Integer.MAX_VALUE);}
+ public AgentFileContentView agentContent(long userId,String tenantId,long fileId,Integer requestedOffset,Integer requestedLimit){
+  OpsFile f=files.selectById(fileId);if(f==null||Boolean.TRUE.equals(f.getDeleted())||!tenantId.equals(f.getTenantId())||!Long.valueOf(userId).equals(f.getUploadedBy()))throw BizException.notFound("文件不存在");
+  String text=extractor.extract(storage.resolveSafe(f.getStoragePath()),f.getFileName());
+  int offset=Math.max(0,requestedOffset==null?0:requestedOffset);int limit=requestedLimit==null?props.getAgentReadDefaultChars():requestedLimit;
+  limit=Math.max(1,Math.min(limit,props.getAgentReadMaxChars()));int start=Math.min(offset,text.length());int end=Math.min(start+limit,text.length());
+  boolean truncated=end<text.length();Integer nextOffset=truncated?end:null;
+  return new AgentFileContentView(f.getId(),f.getFileName(),f.getContentType(),f.getVersion()==null?1:f.getVersion(),text.substring(start,end),start,limit,text.length(),truncated,nextOffset,f.getChecksumSha256());
+ }
  @Transactional public OpsFileView update(UserContext.CurrentUser u,Long id,UpdateFileRequest q){
   OpsFile f=requireOwned(u,id);if(q.content()==null){if(q.remark()!=null){f.setRemark(q.remark());files.updateById(f);}return OpsFileView.of(f);}
   ManagedSystem sys=systems.requireOwned(u,f.getSystemId());int next=(f.getVersion()==null?1:f.getVersion())+1;

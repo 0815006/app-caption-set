@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
   vars.put("architecture_context",s.getSystem()==null?"":nvl(s.getSystem().getArchitecture(),""));vars.put("mandatory_metrics",metrics(s,true));vars.put("custom_metrics",metrics(s,false));
   String base=renderer.render(s.getSkill()==null?defaultTemplate(s.getMode()):s.getSkill().getTemplate(),vars);
   StringBuilder p=new StringBuilder(base).append("\n\n");
-  if(s.getFile()!=null)p.append("文件相对路径 storage_path=").append(s.getFile().getStoragePath()).append("。请调用 read_workspace_file 读取，不得猜测文件正文。\n");
+  if(s.getFile()!=null)p.append("文件已存储在容量业务后台，file_id=").append(s.getFile().getId())
+    .append("。请调用 http_business_tool(endpoint_key=\"caption_file_content\", payload_json=\"{\\\"file_id\\\":")
+    .append(s.getFile().getId()).append(",\\\"offset\\\":0}\") 获取文件正文；若返回 truncated=true，请按 nextOffset 继续读取，直到完成分析所需证据。不得猜测文件正文。\n");
   if(s.getExtraContext()!=null&&!s.getExtraContext().isBlank())p.append("上下文数据：\n").append(s.getExtraContext()).append("\n");
   if(s.getTestText()!=null)p.append("测试文本：\n").append(s.getTestText()).append("\n");
   p.append(schema(s.getMode()));

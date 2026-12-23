@@ -19,7 +19,7 @@ spring:
       max-request-size: 54525952
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8098}
   compression:
     enabled: false   # SSE 红线：禁止响应压缩攒包
 
@@ -52,8 +52,12 @@ caption:
     max-concurrent-global: 8
     rate-limit-wait-seconds: 30
   file:
+    # 所有后台文件目录的统一根路径；uploads/reports/chunks/backups 均由此派生
     root: ${CAPTION_FILE_ROOT:D:\data\caption}
     max-size-bytes: 52428800
     allowed-extensions: txt,log,md,csv,json,xml,yaml,yml,ini,conf,html,pdf,docx,xlsx
     retention-days: 365
     chunk-retention-hours: 24
+    max-extracted-chars: 5000000
+    agent-read-default-chars: 20000
+    agent-read-max-chars: 100000

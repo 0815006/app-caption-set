@@ -1,0 +1,15 @@
+{
+  "http_endpoints": [
+    {
+      "key": "caption_file_content",
+      "method": "GET",
+      "url": "http://127.0.0.1:8098/internal/agent/files/content",
+      "headers_env": {
+        "X-Internal-Token": "AGENT_CORE_INTERNAL_TOKEN"
+      },
+      "forward_context_headers": true,
+      "timeout_sec": 30,
+      "max_response_chars": 120000
+    }
+  ]
+}

@@ -22,3 +22,6 @@ caption:
     root: D:\data\caption
     retention-days: 365
     chunk-retention-hours: 24
+    max-extracted-chars: 5000000
+    agent-read-default-chars: 20000
+    agent-read-max-chars: 100000

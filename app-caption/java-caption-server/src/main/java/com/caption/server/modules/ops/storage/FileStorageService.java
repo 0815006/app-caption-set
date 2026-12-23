@@ -18,6 +18,9 @@ public class FileStorageService {
 
     @PostConstruct
     public void initialize() {
+        if (props.getRoot() == null) {
+            throw new IllegalStateException("caption.file.root 未配置");
+        }
         try {
             Files.createDirectories(props.getRoot());
             for(String d:new String[]{"uploads","reports","chunks","backups"}) Files.createDirectories(props.getRoot().resolve(d));

@@ -23,6 +23,9 @@ application-local.yml
 # 脚手架执行台账
 .sdd/
 
+# 演示素材目录
+docs/demo/智能容量指挥官-·-smart-capacity-commander/
+
 # IDE 与系统
 .idea/
 .vscode/

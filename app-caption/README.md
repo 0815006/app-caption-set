@@ -16,12 +16,14 @@ mvn package       # 打包
 
 数据库连接经环境变量注入（CAPTION_DB_URL / CAPTION_DB_USERNAME / CAPTION_DB_PASSWORD），本地示例见 `application-dev.yml.example`（严禁提交真实密钥）。Flyway V1 迁移位于 `src/main/resources/db/migration/mysql/`。
 
+文件根目录统一由 `application.yml` 的 `caption.file.root` 配置，本地默认 `D:\data\caption`；上传原件、报告、解析中间产物和备份都由该根目录派生。智能体通过内部接口 `/internal/agent/files/content` 按 `file_id` 分段读取正文，示例工具配置见 `deploy/tool-config.example.json`。
+
 ## 前端
 
 ```powershell
 cd web-caption-vue
 pnpm install
-pnpm dev          # 开发（/api 代理至 127.0.0.1:8080）
+pnpm dev          # 开发（前端 8088，/api 代理至 127.0.0.1:8098）
 pnpm typecheck    # vue-tsc 严格类型检查
 pnpm build        # 产物 dist/
 ```
