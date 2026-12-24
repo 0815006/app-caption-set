@@ -13,7 +13,7 @@
 
 ```text
 浏览器 (web-caption-vue)
-  --HTTPS / SSE-->
+  --HTTP / SSE-->
 java-caption-server (校验登录态 + 注入内部 Token 与 user_id)
   --127.0.0.1 HTTP / SSE-->
 app-agent-core (server 模式) --> 模型 / 配置化业务工具 (HTTP Tool / MCP)
