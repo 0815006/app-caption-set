@@ -12,6 +12,7 @@ dist/
 # 构建产物
 bin/
 build/
+caption-source.zip
 
 # 敏感配置与日志
 .env*

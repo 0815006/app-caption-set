@@ -30,8 +30,11 @@ pnpm build        # 产物 dist/
 
 ## 构建脚本
 
-- 后端：`deploy/build-server-win.ps1` / `build-server-linux.sh` → `bin/server/{win|linux}/`
-- 前端：`deploy/build-web-win.ps1` / `build-web-linux.sh` → `bin/web/{win|linux}/`
+- Windows 后端：`deploy/build-server-lan.bat` 或 `build-server-win.ps1` → `bin/caption-server/`，包含 `caption-server.jar`、`CaptionServer.exe`、`CaptionServer.xml`、`startServer.bat`、`stopServer.bat`
+- Windows 前端：`deploy/build-web-lan.bat` 或 `build-web-win.ps1` → `bin/caption-web/`，dist 内容直接平铺
+- 内网 Nginx：`deploy/nginx-caption-lan.conf`，前端 HTTP `8088`，`/api/` 反代到后端 `8098`
+- Linux：`deploy/build-server-linux.sh`、`build-web-linux.sh` → `bin/server/linux/`、`bin/web/linux/`
+- 源码压缩：根目录 `package_src.bat` → `caption-source.zip`，排除构建产物与本地敏感配置
 - 生产反代参考：`deploy/nginx-caption.conf.example`（proxy_buffering off / gzip off）
 
 架构见 [ARCHITECTURE.md](ARCHITECTURE.md)，规范见 [AGENTS.md](AGENTS.md)。
